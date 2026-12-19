@@ -25,3 +25,12 @@ export {
   weekdayOfDateKey,
 } from './daily'
 export { hashString, mulberry32, randomSeed } from './rng'
+export {
+  boxShape,
+  countMiniSolutions,
+  generateMiniPuzzle,
+  hasUniqueMiniSolution,
+  type BoardSize,
+  type MiniPuzzle,
+  type MiniSize,
+} from './mini'

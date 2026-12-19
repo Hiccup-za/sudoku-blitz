@@ -40,4 +40,6 @@ export const STORAGE_KEYS = {
   games: 'ninefold.games.v1',
   daily: 'ninefold.daily.v1',
   lastGame: 'ninefold.lastGame',
+  style: 'ninefold.style',
+  sound: 'ninefold.sound',
 } as const
