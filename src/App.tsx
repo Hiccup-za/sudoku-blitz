@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { dailyDifficulty } from './engine/daily'
 import { generateDailyAsync, generatePuzzleAsync } from './engine/client'
 import { DIFFICULTY_LABEL, type Difficulty } from './engine/types'
@@ -13,7 +13,7 @@ import {
   yearlyCompletionCount,
   type DailyMap,
 } from './game/calendar'
-import { clearGame, loadGame, loadLastGame, loadTheme, saveGame, type ThemePreference } from './game/persist'
+import { clearGame, loadGame, loadLastGame, saveGame } from './game/persist'
 import {
   createGame,
   dailyGameId,
@@ -32,7 +32,6 @@ import {
   type GameState,
 } from './game/state'
 import { browserStore } from './game/storage'
-import { persistTheme, watchSystemTheme } from './theme'
 import { Board } from './ui/Board'
 import { DailyCalendar } from './ui/DailyCalendar'
 import { NumPad } from './ui/NumPad'
@@ -53,20 +52,12 @@ export default function App() {
   const todayMonth = Number(todayKey.slice(5, 7))
 
   const [view, setView] = useState<View>('home')
-  const [theme, setTheme] = useState<ThemePreference>(() => loadTheme(store))
   const [game, setGame] = useState<GameState | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dailyMap, setDailyMap] = useState<DailyMap>(() => loadDailyMap(store))
   const [calendarMonth, setCalendarMonth] = useState(todayMonth)
   const [calendarMode, setCalendarMode] = useState<'month' | 'year'>('month')
-  const themeRef = useRef(theme)
-
-  useEffect(() => {
-    themeRef.current = theme
-  }, [theme])
-
-  useEffect(() => watchSystemTheme(() => themeRef.current), [])
 
   useEffect(() => {
     if (!game || game.paused || game.completed) return
@@ -214,11 +205,6 @@ export default function App() {
     }
   }
 
-  function changeTheme(next: ThemePreference) {
-    setTheme(next)
-    persistTheme(next)
-  }
-
   return (
     <div className="app-shell">
       <div className={`phone-frame ${view === 'play' ? 'view-play' : ''}`}>
@@ -226,17 +212,6 @@ export default function App() {
           <div className="brand">
             <strong>Ninefold</strong>
             <span>Craft Sudoku</span>
-          </div>
-          <div className="theme-switch" role="group" aria-label="Theme">
-            {(['light', 'dark', 'system'] as ThemePreference[]).map((option) => (
-              <button
-                key={option}
-                className={theme === option ? 'active' : ''}
-                onClick={() => changeTheme(option)}
-              >
-                {option[0].toUpperCase() + option.slice(1)}
-              </button>
-            ))}
           </div>
         </header>
 

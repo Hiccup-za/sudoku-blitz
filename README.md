@@ -1,6 +1,6 @@
 # Ninefold
 
-A mobile-first Sudoku game with a real logical puzzle engine, daily challenges, and Light / Dark / System themes.
+A mobile-first Sudoku game with a real logical puzzle engine, daily challenges, and a high-contrast dark interface.
 
 ## Features
 

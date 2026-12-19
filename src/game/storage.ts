@@ -37,7 +37,6 @@ export function writeJson(store: KeyValueStore, key: string, value: unknown): vo
 }
 
 export const STORAGE_KEYS = {
-  theme: 'ninefold.theme',
   games: 'ninefold.games.v1',
   daily: 'ninefold.daily.v1',
   lastGame: 'ninefold.lastGame',

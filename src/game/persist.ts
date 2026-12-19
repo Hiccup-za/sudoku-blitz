@@ -41,23 +41,6 @@ export function hasInProgress(store: KeyValueStore, id: string): boolean {
   return Boolean(game && !game.completed)
 }
 
-export type ThemePreference = 'light' | 'dark' | 'system'
-
-export function loadTheme(store: KeyValueStore): ThemePreference {
-  const value = store.getItem(STORAGE_KEYS.theme)
-  if (value === 'light' || value === 'dark' || value === 'system') return value
-  return 'system'
-}
-
-export function saveTheme(store: KeyValueStore, theme: ThemePreference): void {
-  store.setItem(STORAGE_KEYS.theme, theme)
-}
-
-export function resolveTheme(theme: ThemePreference, prefersDark: boolean): 'light' | 'dark' {
-  if (theme === 'system') return prefersDark ? 'dark' : 'light'
-  return theme
-}
-
 export function freeId(difficulty: Difficulty): string {
   return `free:${difficulty}`
 }
