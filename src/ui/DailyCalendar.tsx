@@ -1,7 +1,6 @@
 import { dailyDifficulty } from '../engine/daily'
 import { DIFFICULTY_LABEL } from '../engine/types'
 import {
-  computeStreaks,
   dayStatus,
   daysInMonth,
   isPlayableDate,
@@ -12,8 +11,8 @@ import {
   type DailyMap,
 } from '../game/calendar'
 import { formatTime } from '../game/state'
-import { allTimeCrowns, monthTrophyProgress, nextMilestoneCallout } from '../game/trophies'
-import { CrownIcon, LockIcon } from './icons'
+import { allTimeCrowns, monthTrophyProgress } from '../game/trophies'
+import { CrownIcon } from './icons'
 
 const DOW = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'S']
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -45,7 +44,6 @@ export function DailyCalendar(props: {
   const keys = monthDateKeys(props.year, props.month)
   const progress = monthTrophyProgress(props.map, props.year, props.month)
   const crowns = allTimeCrowns(props.map)
-  const streaks = computeStreaks(props.map, props.todayKey)
   const selectedStatus = dayStatus(props.selectedKey, props.todayKey, props.map)
   const selectedPlayable = isPlayableDate(props.selectedKey, props.todayKey)
   const selectedDay = Number(props.selectedKey.slice(8))
@@ -59,19 +57,8 @@ export function DailyCalendar(props: {
 
   return (
     <div className={`daily-screen ${props.mode === 'year' ? 'year-mode' : 'month-mode'}`}>
-      <div className="daily-top">
-        <div className="segmented">
-          <button className={props.mode === 'month' ? 'active' : ''} onClick={() => props.onMode('month')}>
-            Month
-          </button>
-          <button className={props.mode === 'year' ? 'active' : ''} onClick={() => props.onMode('year')}>
-            Year
-          </button>
-        </div>
-      </div>
-
-      {props.mode === 'month' ? (
-        <>
+      <header className="daily-top">
+        {props.mode === 'month' ? (
           <div className="month-nav">
             <button
               className="month-arrow"
@@ -81,7 +68,9 @@ export function DailyCalendar(props: {
             >
               ‹
             </button>
-            <strong>{MONTH_NAMES[props.month - 1]}</strong>
+            <strong>
+              {MONTH_NAMES[props.month - 1]} {props.year}
+            </strong>
             <button
               className="month-arrow"
               onClick={() => props.onMonth(Math.min(12, props.month + 1))}
@@ -91,7 +80,21 @@ export function DailyCalendar(props: {
               ›
             </button>
           </div>
+        ) : (
+          <strong className="year-title">{props.year} Archive</strong>
+        )}
+        <div className="segmented">
+          <button className={props.mode === 'month' ? 'active' : ''} onClick={() => props.onMode('month')}>
+            Month
+          </button>
+          <button className={props.mode === 'year' ? 'active' : ''} onClick={() => props.onMode('year')}>
+            Year
+          </button>
+        </div>
+      </header>
 
+      {props.mode === 'month' ? (
+        <>
           <div className="month-grid">
             {DOW.map((d, i) => (
               <div key={`${d}-${i}`} className="dow">
@@ -105,72 +108,88 @@ export function DailyCalendar(props: {
               const status = dayStatus(dateKey, props.todayKey, props.map)
               const playable = isPlayableDate(dateKey, props.todayKey)
               const selected = dateKey === props.selectedKey
+              const today = dateKey === props.todayKey
               return (
                 <button
                   key={dateKey}
-                  className={`day-cell ${status} ${selected ? 'selected' : ''}`}
+                  className={`day-cell ${status} ${selected ? 'selected' : ''} ${today ? 'today' : ''}`}
                   disabled={!playable}
                   onClick={() => props.onSelect(dateKey)}
                   title={`${dateKey} · ${DIFFICULTY_LABEL[dailyDifficulty(dateKey)]}`}
                 >
-                  {status === 'completed' ? (
-                    <CrownIcon className="crown-mark" />
-                  ) : status === 'future' ? (
-                    <LockIcon />
-                  ) : (
-                    Number(dateKey.slice(8))
-                  )}
+                  {status === 'completed' ? <CrownIcon className="crown-mark" /> : Number(dateKey.slice(8))}
                 </button>
               )
             })}
           </div>
 
+          <div className="all-time">
+            All time <CrownIcon className="crown-mark" /> : {crowns}
+          </div>
+
           <div className="trophy-card">
-            <div className="trophy-stats">
-              <div>
-                <span className="muted">All-time crowns</span>
-                <strong>
-                  <CrownIcon className="crown-mark" /> {crowns}
-                </strong>
+            <div className="trophy-lead">
+              <TrophyMark tone="gold" />
+              <span>
+                <CrownIcon className="crown-mark" /> {progress.completed}/{progress.days}
+              </span>
+            </div>
+            <div className="trophy-track-wrap">
+              <div className="trophy-track">
+                <div className="trophy-fill" style={{ width: `${fill}%` }} />
               </div>
-              <div>
-                <span className="muted">Current streak</span>
-                <strong>{streaks.current} day{streaks.current === 1 ? '' : 's'}</strong>
+              <div className="trophy-marks">
+                <span className={progress.bronze ? 'earned' : ''}>
+                  <TrophyMark tone="bronze" />
+                  10
+                </span>
+                <span className={progress.silver ? 'earned' : ''}>
+                  <TrophyMark tone="silver" />
+                  20
+                </span>
+                <span className={progress.gold ? 'earned' : ''}>
+                  <TrophyMark tone="gold" />
+                  {progress.days}
+                </span>
               </div>
             </div>
-            <div className="trophy-track">
-              <div className="trophy-fill" style={{ width: `${fill}%` }} />
-              <span className="trophy-count">
-                {progress.completed}/{progress.days}
-              </span>
+          </div>
+
+          <div className="day-card">
+            <div className="day-card-crown">
+              <CrownIcon className="crown-mark" />
+              <small>
+                {selectedStatus === 'completed'
+                  ? 'SOLVED'
+                  : selectedPlayable
+                    ? DIFFICULTY_LABEL[selectedDiff]
+                    : 'LOCKED'}
+              </small>
             </div>
-            <div className="trophy-marks">
-              <span className={progress.bronze ? 'earned' : ''}>
-                <TrophyMark tone="bronze" />
-                10
-              </span>
-              <span className={progress.silver ? 'earned' : ''}>
-                <TrophyMark tone="silver" />
-                20
-              </span>
-              <span className={progress.gold ? 'earned' : ''}>
-                <TrophyMark tone="gold" />
-                {progress.days}
-              </span>
+            <div className="day-card-body">
+              <strong>
+                {SHORT_MONTHS[selectedMonth - 1]} {selectedDay}
+              </strong>
+              {selectedStatus === 'completed' && selectedRecord ? (
+                <span className="day-time">{formatTime(selectedRecord.elapsedMs)}</span>
+              ) : null}
+              <button
+                className="cta-btn"
+                disabled={!selectedPlayable}
+                onClick={() => props.onPlay(props.selectedKey, selectedStatus === 'completed')}
+              >
+                {selectedStatus === 'completed' ? 'Redeal' : selectedStatus === 'in-progress' ? 'Continue' : 'Play'}
+              </button>
             </div>
-            <p className="milestone-callout">{nextMilestoneCallout(progress.completed, progress.days)}</p>
           </div>
         </>
       ) : (
         <>
           <div className="year-summary">
-            <div>
-              <strong>
-                {yearDone} / {yearDays} crowns · {props.year}
-              </strong>
-              <span className="muted">Tap a month to open its calendar</span>
-            </div>
-            <div className="progress-track year">
+            <strong>
+              {yearDone} / {yearDays} crowns · {props.year}
+            </strong>
+            <div className="year-track">
               <span style={{ width: `${yearFill}%` }} />
             </div>
           </div>
@@ -210,36 +229,6 @@ export function DailyCalendar(props: {
             })}
           </div>
         </>
-      )}
-
-      {props.mode === 'month' && (
-        <div className="day-card">
-          <div className="day-card-crown">
-            <CrownIcon className="crown-mark" />
-          </div>
-          <div className="day-card-body">
-            <strong>
-              {SHORT_MONTHS[selectedMonth - 1]} {selectedDay}
-            </strong>
-            <span className={`diff-badge ${selectedDiff}`}>{DIFFICULTY_LABEL[selectedDiff]}</span>
-            <span className={`day-status ${selectedStatus}`}>
-              {selectedStatus === 'completed'
-                ? `SOLVED · ${formatTime(selectedRecord?.elapsedMs ?? 0)}`
-                : selectedStatus === 'in-progress'
-                  ? 'IN PROGRESS'
-                  : selectedPlayable
-                    ? 'READY'
-                    : 'LOCKED'}
-            </span>
-            <button
-              className="cta-btn"
-              disabled={!selectedPlayable}
-              onClick={() => props.onPlay(props.selectedKey, selectedStatus === 'completed')}
-            >
-              {selectedStatus === 'completed' ? 'Redeal' : selectedStatus === 'in-progress' ? 'Continue' : 'Play Challenge'}
-            </button>
-          </div>
-        </div>
       )}
     </div>
   )

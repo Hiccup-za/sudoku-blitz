@@ -6,7 +6,7 @@ A mobile-only Sudoku game with colour-coded tiles, daily challenges, and a logic
 
 - Unique-solution 9×9 puzzles graded by human solving techniques: Easy, Medium, Hard, Ultra Hard
 - Optional 4×4 and 6×6 shorter puzzles
-- Colour Tiles and Classic Tiles styles on a dark canvas
+- Colour Tiles and Classic Black & White styles on a warm stone canvas
 - Deterministic daily challenges (`YYYY-MM-DD`) with month crowns, trophies, and a full-year tracker
 - Auto-saved games in `localStorage`
 

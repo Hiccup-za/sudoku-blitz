@@ -52,8 +52,8 @@ describe('level-up gameplay helpers', () => {
 
   it('persists tile style, gameplay prefs, and solve stats', () => {
     const store = memoryStore()
-    saveTileStyle(store, 'midnight')
-    expect(loadTileStyle(store)).toBe('midnight')
+    saveTileStyle(store, 'classic')
+    expect(loadTileStyle(store)).toBe('classic')
     saveGameplayPrefs(store, {
       highlightMatches: false,
       autoClearNotes: false,

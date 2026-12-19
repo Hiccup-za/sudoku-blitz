@@ -1,13 +1,13 @@
 import type { GameplayPrefs, TileStyle } from '../game/prefs'
-import { tileFill } from './tiles'
+import { TILE_COLORS } from './tiles'
 
-const PREVIEW = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+const PREVIEW = [5, 4, 9, 3, 1, 6, 8, 2, 7]
 
 function MiniPreview({ style }: { style: TileStyle }) {
   return (
     <span className={`style-preview ${style}`}>
       {PREVIEW.map((digit) => (
-        <i key={digit} style={{ background: tileFill(style, digit) ?? '#2c3140' }}>
+        <i key={digit} style={style === 'color' ? { background: TILE_COLORS[digit] } : undefined}>
           {digit}
         </i>
       ))}
@@ -33,56 +33,55 @@ export function StyleSheet(props: {
   onStyle: (style: TileStyle) => void
   onPrefs: (prefs: GameplayPrefs) => void
 }) {
-  const styles: { id: TileStyle; label: string; copy: string }[] = [
-    { id: 'color', label: 'Colour Tiles', copy: 'Vibrant MobilityWare palette' },
-    { id: 'classic', label: 'Classic Dark', copy: 'Refined monochrome tiles' },
-    { id: 'midnight', label: 'Midnight Muted', copy: 'Low-glare jewel tones' },
-  ]
-
   return (
     <div className="sheet-backdrop" onClick={props.onClose}>
-      <div className="sheet style-sheet" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="Style and preferences">
-        <div className="sheet-handle" />
-        <div className="sheet-head">
-          <h2>Style & Preferences</h2>
-          <p className="muted">Choose a tile look and tune the board feel.</p>
+      <div className="sheet" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="Themes and options">
+        <div className="sheet-header">
+          <h2>Themes & Options</h2>
+          <button className="sheet-close" onClick={props.onClose} aria-label="Close">
+            ×
+          </button>
         </div>
-
-        <div className="style-cards">
-          {styles.map((item) => (
+        <div className="sheet-body">
+          <div className="style-cards">
             <button
-              key={item.id}
-              className={`style-card ${props.style === item.id ? 'active' : ''}`}
-              onClick={() => props.onStyle(item.id)}
+              className={`style-card ${props.style === 'color' ? 'active' : ''}`}
+              onClick={() => props.onStyle('color')}
             >
-              <MiniPreview style={item.id} />
-              <strong>{item.label}</strong>
-              <span>{item.copy}</span>
+              <MiniPreview style="color" />
+              <strong>Colour Tiles</strong>
             </button>
-          ))}
-        </div>
+            <button
+              className={`style-card ${props.style === 'classic' ? 'active' : ''}`}
+              onClick={() => props.onStyle('classic')}
+            >
+              <MiniPreview style="classic" />
+              <strong>Classic Black & White</strong>
+            </button>
+          </div>
 
-        <div className="pref-list">
-          <Toggle
-            label="Highlight matching numbers"
-            on={props.prefs.highlightMatches}
-            onToggle={() => props.onPrefs({ ...props.prefs, highlightMatches: !props.prefs.highlightMatches })}
-          />
-          <Toggle
-            label="Auto-clear pencil marks"
-            on={props.prefs.autoClearNotes}
-            onToggle={() => props.onPrefs({ ...props.prefs, autoClearNotes: !props.prefs.autoClearNotes })}
-          />
-          <Toggle
-            label="Show timer"
-            on={props.prefs.showTimer}
-            onToggle={() => props.onPrefs({ ...props.prefs, showTimer: !props.prefs.showTimer })}
-          />
-          <Toggle
-            label="Subtle sound effects"
-            on={props.prefs.sound}
-            onToggle={() => props.onPrefs({ ...props.prefs, sound: !props.prefs.sound })}
-          />
+          <div className="pref-list">
+            <Toggle
+              label="Highlight matching numbers"
+              on={props.prefs.highlightMatches}
+              onToggle={() => props.onPrefs({ ...props.prefs, highlightMatches: !props.prefs.highlightMatches })}
+            />
+            <Toggle
+              label="Auto-clear pencil marks"
+              on={props.prefs.autoClearNotes}
+              onToggle={() => props.onPrefs({ ...props.prefs, autoClearNotes: !props.prefs.autoClearNotes })}
+            />
+            <Toggle
+              label="Show timer"
+              on={props.prefs.showTimer}
+              onToggle={() => props.onPrefs({ ...props.prefs, showTimer: !props.prefs.showTimer })}
+            />
+            <Toggle
+              label="Sound effects"
+              on={props.prefs.sound}
+              onToggle={() => props.onPrefs({ ...props.prefs, sound: !props.prefs.sound })}
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -45,13 +45,13 @@ import { browserStore } from './game/storage'
 import { Board } from './ui/Board'
 import { DailyCalendar } from './ui/DailyCalendar'
 import { Dock, type DockId } from './ui/Dock'
-import { CrownIcon, EraseIcon, NotesIcon, PauseIcon, UndoIcon } from './ui/icons'
+import { CrownIcon, EraseIcon, PauseIcon, UndoIcon } from './ui/icons'
 import { NewGameSheet } from './ui/NewGameSheet'
 import { NumPad } from './ui/NumPad'
 import { StyleSheet } from './ui/StyleSheet'
 
 type View = 'play' | 'daily'
-type Sheet = 'play' | 'style' | null
+type Sheet = 'play' | 'themes' | null
 
 export default function App() {
   const store = useMemo(() => browserStore(), [])
@@ -300,7 +300,7 @@ export default function App() {
   }
 
   const dockActive: DockId | null =
-    view === 'daily' ? 'daily' : sheet === 'play' ? 'play' : sheet === 'style' ? 'style' : view === 'play' ? 'play' : null
+    view === 'daily' ? 'daily' : sheet === 'play' ? 'play' : sheet === 'themes' ? 'themes' : view === 'play' ? 'play' : null
 
   return (
     <div className="app-shell">
@@ -388,30 +388,27 @@ export default function App() {
             applyGame(next)
             playTone(prefs.sound, 'hint')
           }}
-          onStyle={() => {
+          onThemes={() => {
             setView('play')
-            setSheet((current) => (current === 'style' ? null : 'style'))
+            setSheet((current) => (current === 'themes' ? null : 'themes'))
           }}
         />
 
         {sheet === 'play' && (
           <NewGameSheet
             game={game}
-            todayKey={todayKey}
-            dailyMap={dailyMap}
             stats={stats}
             onClose={() => setSheet(null)}
             onResume={() => {
               setSheet(null)
               setView('play')
             }}
-            onDaily={() => void startDaily(todayKey)}
             onFree={(difficulty) => void startFree(difficulty, true)}
             onMini={(size) => startMini(size, true)}
           />
         )}
 
-        {sheet === 'style' && (
+        {sheet === 'themes' && (
           <StyleSheet
             style={tileStyle}
             prefs={prefs}
@@ -450,30 +447,39 @@ function PlayView(props: {
     return <div className="loading">{props.loading ? 'Composing a unique puzzle…' : 'Choose a puzzle to begin.'}</div>
   }
 
-  const title =
+  const dailyLabel =
     game.kind === 'daily' && game.dateKey
-      ? 'Daily'
+      ? `Daily · ${new Date(`${game.dateKey}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
       : game.kind === 'mini'
         ? `${game.size}×${game.size}`
         : DIFFICULTY_LABEL[game.difficulty]
+  const title = dailyLabel
   const progress = fillProgress(game)
 
   return (
-    <div className="play-screen">
-      <div className="play-hud">
-        <div className="play-meta">
-          <span className={`mode-pill ${game.kind === 'daily' ? 'daily' : game.difficulty}`}>{title}</span>
-          <div className="timer">{props.prefs.showTimer ? formatTime(game.elapsedMs) : '··:··'}</div>
+    <div className={`play-screen ${props.style}`}>
+      <div className="play-meta">
+        <span className="mode-pill">{dailyLabel}</span>
+        <div className="timer">{props.prefs.showTimer ? formatTime(game.elapsedMs) : ''}</div>
+        <div className="hud-actions">
           <button
-            className="pause-btn"
+            className="hud-btn"
+            onClick={() => props.onChange(undo(game))}
+            disabled={!game.history.length}
+            aria-label="Undo"
+          >
+            <UndoIcon />
+          </button>
+          <button className="hud-btn" onClick={() => props.onChange(eraseCell(game))} aria-label="Erase">
+            <EraseIcon />
+          </button>
+          <button
+            className="hud-btn"
             onClick={() => props.onChange(setPaused(game, !game.paused))}
             aria-label={game.paused ? 'Resume' : 'Pause'}
           >
             <PauseIcon />
           </button>
-        </div>
-        <div className="progress-hairline" aria-hidden="true">
-          <span style={{ width: `${progress.pct}%` }} />
         </div>
       </div>
 
@@ -485,25 +491,10 @@ function PlayView(props: {
         onSelect={props.onSelect}
       />
 
-      <div className="tool-row">
-        <button className="tool-btn" onClick={() => props.onChange(undo(game))} disabled={!game.history.length}>
-          <UndoIcon />
-          Undo
-        </button>
-        <button className="tool-btn" onClick={() => props.onChange(eraseCell(game))}>
-          <EraseIcon />
-          Erase
-        </button>
-        <button
-          className={`tool-btn ${game.notesMode ? 'active' : ''}`}
-          onClick={() => props.onChange(toggleNotesMode(game))}
-        >
-          <NotesIcon />
-          Notes
-        </button>
+      <div className="pad-well">
+        <div className="pad-rule" />
+        <NumPad game={game} style={props.style} armedDigit={props.armedDigit} onDigit={props.onDigit} />
       </div>
-
-      <NumPad game={game} style={props.style} armedDigit={props.armedDigit} onDigit={props.onDigit} />
 
       {game.paused && (
         <div className="modal-backdrop pause-backdrop">

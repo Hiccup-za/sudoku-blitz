@@ -1,6 +1,6 @@
 import { remainingOf, type GameState } from '../game/state'
 import type { TileStyle } from '../game/prefs'
-import { tileFill } from './tiles'
+import { TILE_COLORS } from './tiles'
 
 export function NumPad(props: {
   game: GameState
@@ -15,7 +15,7 @@ export function NumPad(props: {
 
   const renderDigit = (digit: number) => {
     const left = Math.max(0, remaining[digit] ?? 0)
-    const color = tileFill(props.style, digit) ?? '#2c3140'
+    const color = props.style === 'classic' ? '#1a1a1a' : TILE_COLORS[digit]
     return (
       <button
         key={digit}

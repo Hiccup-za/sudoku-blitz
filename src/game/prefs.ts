@@ -1,6 +1,6 @@
 import { STORAGE_KEYS, readJson, writeJson, type KeyValueStore } from './storage'
 
-export type TileStyle = 'color' | 'classic' | 'midnight'
+export type TileStyle = 'color' | 'classic'
 
 export interface GameplayPrefs {
   highlightMatches: boolean
@@ -17,9 +17,7 @@ const DEFAULT_PREFS: GameplayPrefs = {
 }
 
 export function loadTileStyle(store: KeyValueStore): TileStyle {
-  const value = store.getItem(STORAGE_KEYS.style)
-  if (value === 'classic' || value === 'midnight') return value
-  return 'color'
+  return store.getItem(STORAGE_KEYS.style) === 'classic' ? 'classic' : 'color'
 }
 
 export function saveTileStyle(store: KeyValueStore, style: TileStyle): void {
