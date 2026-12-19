@@ -10,7 +10,15 @@ import {
   type DailyMap,
 } from './game/calendar'
 import { clearGame, loadGame, loadLastGame, saveGame } from './game/persist'
-import { loadSound, loadTileStyle, saveSound, saveTileStyle, type TileStyle } from './game/prefs'
+import {
+  loadGameplayPrefs,
+  loadTileStyle,
+  saveGameplayPrefs,
+  saveTileStyle,
+  type GameplayPrefs,
+  type TileStyle,
+} from './game/prefs'
+import { fillProgress } from './game/progress'
 import { playTone } from './game/sound'
 import {
   createGame,
@@ -22,6 +30,7 @@ import {
   giveHint,
   miniGameId,
   moveSelection,
+  placeDigit,
   redo,
   resetBoard,
   selectCell,
@@ -31,21 +40,18 @@ import {
   undo,
   type GameState,
 } from './game/state'
+import { loadStats, recordSolve, statsKey, type StatsMap } from './game/stats'
 import { browserStore } from './game/storage'
 import { Board } from './ui/Board'
 import { DailyCalendar } from './ui/DailyCalendar'
 import { Dock, type DockId } from './ui/Dock'
+import { CrownIcon, EraseIcon, NotesIcon, PauseIcon, UndoIcon } from './ui/icons'
+import { NewGameSheet } from './ui/NewGameSheet'
 import { NumPad } from './ui/NumPad'
+import { StyleSheet } from './ui/StyleSheet'
 
 type View = 'play' | 'daily'
 type Sheet = 'play' | 'style' | null
-
-const DIFF_COPY: Record<Difficulty, string> = {
-  easy: 'Warm-up logic',
-  medium: 'Pairs & locked cells',
-  hard: 'Deeper patterns',
-  ultra: 'Expert solving',
-}
 
 export default function App() {
   const store = useMemo(() => browserStore(), [])
@@ -53,6 +59,7 @@ export default function App() {
   const todayYear = Number(todayKey.slice(0, 4))
   const todayMonth = Number(todayKey.slice(5, 7))
   const booted = useRef(false)
+  const wasCompleted = useRef(Boolean(loadLastGame(store)?.completed))
 
   const [view, setView] = useState<View>('play')
   const [sheet, setSheet] = useState<Sheet>(null)
@@ -64,8 +71,11 @@ export default function App() {
   const [calendarMode, setCalendarMode] = useState<'month' | 'year'>('month')
   const [selectedDay, setSelectedDay] = useState(todayKey)
   const [tileStyle, setTileStyle] = useState<TileStyle>(() => loadTileStyle(store))
-  const [soundOn, setSoundOn] = useState(() => loadSound(store))
+  const [prefs, setPrefs] = useState<GameplayPrefs>(() => loadGameplayPrefs(store))
+  const [stats, setStats] = useState<StatsMap>(() => loadStats(store))
   const [hintGlow, setHintGlow] = useState(false)
+  const [armedDigit, setArmedDigit] = useState<number | null>(null)
+  const [newBest, setNewBest] = useState(false)
 
   useEffect(() => {
     if (!game || game.paused || game.completed) return
@@ -102,9 +112,21 @@ export default function App() {
   }, [game, store])
 
   useEffect(() => {
-    if (!game?.glowUnits.length && !game?.completed) return
-    playTone(soundOn, 'complete')
-  }, [game?.glowUnits, game?.completed, soundOn])
+    if (!game) return
+    if (game.completed && !wasCompleted.current) {
+      const result = recordSolve(store, statsKey(game.kind, game.difficulty, game.size), game.elapsedMs)
+      setStats(result.map)
+      setNewBest(result.newBest)
+      playTone(prefs.sound, 'complete')
+    }
+    if (!game.completed) setNewBest(false)
+    wasCompleted.current = game.completed
+  }, [game, prefs.sound, store])
+
+  useEffect(() => {
+    if (!game?.glowUnits.length) return
+    playTone(prefs.sound, 'complete')
+  }, [game?.glowUnits, prefs.sound])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -130,7 +152,9 @@ export default function App() {
         event.preventDefault()
         setGame((g) => (g ? moveSelection(g, 0, 1) : g))
       } else if (key >= '1' && key <= '9') {
-        setGame((g) => (g ? enterDigit(g, Number(key)) : g))
+        const digit = Number(key)
+        setArmedDigit(digit)
+        setGame((g) => (g ? enterDigit(g, digit, { autoClearNotes: prefs.autoClearNotes }) : g))
       } else if (key === 'Backspace' || key === 'Delete' || key === '0') {
         event.preventDefault()
         setGame((g) => (g ? eraseCell(g) : g))
@@ -145,11 +169,12 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [view, game, sheet])
+  }, [view, game, sheet, prefs.autoClearNotes])
 
   async function startFree(difficulty: Difficulty, fresh = false) {
     setError(null)
     setSheet(null)
+    setArmedDigit(null)
     const id = freeGameId(difficulty)
     if (!fresh) {
       const existing = loadGame(store, id)
@@ -183,6 +208,7 @@ export default function App() {
   function startMini(size: MiniSize, fresh = false) {
     setError(null)
     setSheet(null)
+    setArmedDigit(null)
     const id = miniGameId(size)
     if (!fresh) {
       const existing = loadGame(store, id)
@@ -210,6 +236,7 @@ export default function App() {
     if (!isPlayableDate(dateKey, todayKey)) return
     setError(null)
     setSheet(null)
+    setArmedDigit(null)
     const id = dailyGameId(dateKey)
     if (redeal) clearGame(store, id)
     const existing = loadGame(store, id)
@@ -250,7 +277,30 @@ export default function App() {
     setGame(next)
   }
 
-  const dockActive: DockId | null = view === 'daily' ? 'daily' : sheet === 'play' ? 'play' : sheet === 'style' ? 'style' : null
+  function handleDigit(digit: number) {
+    if (!game) return
+    setArmedDigit(digit)
+    const selected = game.selected
+    if (selected != null && !game.givens[selected]) {
+      const next = enterDigit(game, digit, { autoClearNotes: prefs.autoClearNotes })
+      applyGame(next)
+      if (next !== game) playTone(prefs.sound, 'place')
+    }
+  }
+
+  function handleSelect(index: number) {
+    if (!game) return
+    if (armedDigit && !game.givens[index]) {
+      const next = placeDigit(game, index, armedDigit, { autoClearNotes: prefs.autoClearNotes })
+      applyGame(next)
+      if (next !== game) playTone(prefs.sound, 'place')
+      return
+    }
+    applyGame(selectCell(game, index))
+  }
+
+  const dockActive: DockId | null =
+    view === 'daily' ? 'daily' : sheet === 'play' ? 'play' : sheet === 'style' ? 'style' : view === 'play' ? 'play' : null
 
   return (
     <div className="app-shell">
@@ -284,12 +334,27 @@ export default function App() {
             game={game}
             loading={loading}
             style={tileStyle}
+            prefs={prefs}
+            armedDigit={armedDigit}
+            newBest={newBest}
             onChange={applyGame}
-            onDigit={(digit) => {
+            onSelect={handleSelect}
+            onDigit={handleDigit}
+            onNewGame={() => setSheet('play')}
+            onDailyArchive={() => {
+              setSheet(null)
+              setView('daily')
+            }}
+            onRestart={() => {
               if (!game) return
-              const next = enterDigit(game, digit)
-              applyGame(next)
-              if (next !== game) playTone(soundOn, 'place')
+              if (game.kind === 'daily' && game.dateKey) {
+                clearGame(store, game.id)
+                void startDaily(game.dateKey, true)
+              } else if (game.kind === 'mini') {
+                startMini(game.size as MiniSize, true)
+              } else {
+                void startFree(game.difficulty, true)
+              }
             }}
           />
         )}
@@ -321,7 +386,7 @@ export default function App() {
             window.setTimeout(() => setHintGlow(false), 900)
             const next = giveHint(game)
             applyGame(next)
-            playTone(soundOn, 'hint')
+            playTone(prefs.sound, 'hint')
           }}
           onStyle={() => {
             setView('play')
@@ -330,92 +395,36 @@ export default function App() {
         />
 
         {sheet === 'play' && (
-          <div className="sheet-backdrop" onClick={() => setSheet(null)}>
-            <div className="sheet" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="New game">
-              <div className="sheet-handle" />
-              <h2>New Game</h2>
-              <p className="muted">Classic 9×9</p>
-              <div className="diff-grid">
-                {(['easy', 'medium', 'hard', 'ultra'] as Difficulty[]).map((difficulty) => (
-                  <button key={difficulty} className="diff-btn" onClick={() => void startFree(difficulty, true)}>
-                    <strong>{DIFFICULTY_LABEL[difficulty]}</strong>
-                    <span>{DIFF_COPY[difficulty]}</span>
-                  </button>
-                ))}
-              </div>
-              <p className="muted">Shorter Puzzles</p>
-              <div className="mini-row">
-                <button className="diff-btn" onClick={() => startMini(4, true)}>
-                  <strong>4×4</strong>
-                  <span>Quick warm-up</span>
-                </button>
-                <button className="diff-btn" onClick={() => startMini(6, true)}>
-                  <strong>6×6</strong>
-                  <span>Short puzzle</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <NewGameSheet
+            game={game}
+            todayKey={todayKey}
+            dailyMap={dailyMap}
+            stats={stats}
+            onClose={() => setSheet(null)}
+            onResume={() => {
+              setSheet(null)
+              setView('play')
+            }}
+            onDaily={() => void startDaily(todayKey)}
+            onFree={(difficulty) => void startFree(difficulty, true)}
+            onMini={(size) => startMini(size, true)}
+          />
         )}
 
         {sheet === 'style' && (
-          <div className="sheet-backdrop" onClick={() => setSheet(null)}>
-            <div className="sheet" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="Style">
-              <div className="sheet-handle" />
-              <h2>Style</h2>
-              <div className="style-toggle">
-                <button
-                  className={tileStyle === 'color' ? 'active' : ''}
-                  onClick={() => {
-                    setTileStyle('color')
-                    saveTileStyle(store, 'color')
-                  }}
-                >
-                  Colour Tiles
-                </button>
-                <button
-                  className={tileStyle === 'classic' ? 'active' : ''}
-                  onClick={() => {
-                    setTileStyle('classic')
-                    saveTileStyle(store, 'classic')
-                  }}
-                >
-                  Classic Tiles
-                </button>
-              </div>
-              <div className="style-actions">
-                <button
-                  className="ghost-btn"
-                  disabled={!game?.history.length}
-                  onClick={() => {
-                    if (game) setGame(undo(game))
-                  }}
-                >
-                  Undo
-                </button>
-                <button
-                  className="ghost-btn"
-                  disabled={!game}
-                  onClick={() => {
-                    if (game) setGame(resetBoard(game))
-                    setSheet(null)
-                  }}
-                >
-                  Reset board
-                </button>
-                <button
-                  className="ghost-btn"
-                  onClick={() => {
-                    const next = !soundOn
-                    setSoundOn(next)
-                    saveSound(store, next)
-                  }}
-                >
-                  Sound {soundOn ? 'On' : 'Off'}
-                </button>
-              </div>
-            </div>
-          </div>
+          <StyleSheet
+            style={tileStyle}
+            prefs={prefs}
+            onClose={() => setSheet(null)}
+            onStyle={(style) => {
+              setTileStyle(style)
+              saveTileStyle(store, style)
+            }}
+            onPrefs={(next) => {
+              setPrefs(next)
+              saveGameplayPrefs(store, next)
+            }}
+          />
         )}
       </div>
     </div>
@@ -426,8 +435,15 @@ function PlayView(props: {
   game: GameState | null
   loading: boolean
   style: TileStyle
+  prefs: GameplayPrefs
+  armedDigit: number | null
+  newBest: boolean
   onChange: (game: GameState) => void
+  onSelect: (index: number) => void
   onDigit: (digit: number) => void
+  onNewGame: () => void
+  onDailyArchive: () => void
+  onRestart: () => void
 }) {
   const game = props.game
   if (props.loading || !game) {
@@ -436,63 +452,98 @@ function PlayView(props: {
 
   const title =
     game.kind === 'daily' && game.dateKey
-      ? `Daily · ${game.dateKey}`
+      ? 'Daily'
       : game.kind === 'mini'
         ? `${game.size}×${game.size}`
         : DIFFICULTY_LABEL[game.difficulty]
+  const progress = fillProgress(game)
 
   return (
     <div className="play-screen">
-      <div className="play-meta">
-        <div>
-          <div className="kicker">{game.kind === 'daily' ? 'Daily challenge' : game.kind === 'mini' ? 'Shorter puzzle' : 'Puzzle'}</div>
-          <strong>{title}</strong>
+      <div className="play-hud">
+        <div className="play-meta">
+          <span className={`mode-pill ${game.kind === 'daily' ? 'daily' : game.difficulty}`}>{title}</span>
+          <div className="timer">{props.prefs.showTimer ? formatTime(game.elapsedMs) : '··:··'}</div>
+          <button
+            className="pause-btn"
+            onClick={() => props.onChange(setPaused(game, !game.paused))}
+            aria-label={game.paused ? 'Resume' : 'Pause'}
+          >
+            <PauseIcon />
+          </button>
         </div>
-        <div className="timer">{formatTime(game.elapsedMs)}</div>
-        <button
-          className="icon-btn"
-          onClick={() => props.onChange(setPaused(game, !game.paused))}
-          aria-label={game.paused ? 'Resume' : 'Pause'}
-        >
-          {game.paused ? '▶' : '❚❚'}
-        </button>
+        <div className="progress-hairline" aria-hidden="true">
+          <span style={{ width: `${progress.pct}%` }} />
+        </div>
       </div>
 
       <Board
         game={game}
         style={props.style}
-        onSelect={(index) => props.onChange(selectCell(game, index))}
-        onResume={() => props.onChange(setPaused(game, false))}
+        highlightMatches={props.prefs.highlightMatches}
+        armedDigit={props.armedDigit}
+        onSelect={props.onSelect}
       />
 
       <div className="tool-row">
         <button className="tool-btn" onClick={() => props.onChange(undo(game))} disabled={!game.history.length}>
+          <UndoIcon />
           Undo
         </button>
         <button className="tool-btn" onClick={() => props.onChange(eraseCell(game))}>
+          <EraseIcon />
           Erase
         </button>
         <button
           className={`tool-btn ${game.notesMode ? 'active' : ''}`}
           onClick={() => props.onChange(toggleNotesMode(game))}
         >
-          Notes {game.notesMode ? 'On' : 'Off'}
+          <NotesIcon />
+          Notes
         </button>
       </div>
 
-      <NumPad game={game} style={props.style} onDigit={props.onDigit} />
+      <NumPad game={game} style={props.style} armedDigit={props.armedDigit} onDigit={props.onDigit} />
+
+      {game.paused && (
+        <div className="modal-backdrop pause-backdrop">
+          <div className="pause-card">
+            <span className={`mode-pill ${game.difficulty}`}>{title}</span>
+            <h2>Paused</h2>
+            <p className="muted">
+              {formatTime(game.elapsedMs)} · {progress.pct}% filled
+            </p>
+            <button className="cta-btn" onClick={() => props.onChange(setPaused(game, false))}>
+              Resume
+            </button>
+            <button className="ghost-btn" onClick={props.onRestart}>
+              Restart Puzzle
+            </button>
+            <button className="ghost-btn" onClick={props.onNewGame}>
+              New Game
+            </button>
+          </div>
+        </div>
+      )}
 
       {game.completed && (
         <div className="modal-backdrop">
           <div className="victory">
+            <div className="victory-crown">
+              <CrownIcon />
+            </div>
             <div className="kicker">Solved</div>
             <h2>Puzzle complete</h2>
+            {props.newBest && <span className="best-pill">New Best!</span>}
             <p className="muted">
               {title} · {formatTime(game.elapsedMs)}
               {game.hintsUsed ? ` · ${game.hintsUsed} hints` : ''}
             </p>
             <button className="cta-btn" onClick={() => props.onChange(resetBoard(game))}>
-              {game.kind === 'daily' ? 'Replay this daily' : 'Play again'}
+              Play Again
+            </button>
+            <button className="ghost-btn" onClick={props.onDailyArchive}>
+              Daily Archive
             </button>
           </div>
         </div>

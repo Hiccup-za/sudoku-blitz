@@ -1,10 +1,11 @@
 import { remainingOf, type GameState } from '../game/state'
 import type { TileStyle } from '../game/prefs'
-import { TILE_COLORS } from './tiles'
+import { tileFill } from './tiles'
 
 export function NumPad(props: {
   game: GameState
   style: TileStyle
+  armedDigit: number | null
   onDigit: (digit: number) => void
 }) {
   const remaining = remainingOf(props.game)
@@ -14,13 +15,14 @@ export function NumPad(props: {
 
   const renderDigit = (digit: number) => {
     const left = Math.max(0, remaining[digit] ?? 0)
-    const color = props.style === 'color' ? TILE_COLORS[digit] : '#2a2f3a'
+    const color = tileFill(props.style, digit) ?? '#2c3140'
     return (
       <button
         key={digit}
-        className={`pad-btn ${left <= 0 ? 'done' : ''}`}
+        className={`pad-btn ${left <= 0 ? 'done' : ''} ${props.armedDigit === digit ? 'armed' : ''}`}
         onClick={() => props.onDigit(digit)}
         aria-label={`${digit}, ${left} remaining`}
+        aria-pressed={props.armedDigit === digit}
       >
         <span className="chip-stack" aria-hidden="true">
           {Array.from({ length: left }, (_, i) => (
@@ -35,7 +37,7 @@ export function NumPad(props: {
   }
 
   return (
-    <div className="numpad">
+    <div className={`numpad ${props.style}`}>
       <div className="pad-row">{firstRow.map(renderDigit)}</div>
       <div className="pad-row">{secondRow.map(renderDigit)}</div>
     </div>

@@ -152,7 +152,11 @@ function clearPeerNotes(notes: number[], index: number, digit: number, size: Boa
   return next
 }
 
-export function enterDigit(state: GameState, digit: number): GameState {
+export function enterDigit(
+  state: GameState,
+  digit: number,
+  options?: { autoClearNotes?: boolean },
+): GameState {
   if (state.paused || state.completed) return state
   const index = state.selected
   if (index == null || state.givens[index]) return state
@@ -173,9 +177,20 @@ export function enterDigit(state: GameState, digit: number): GameState {
   const next = pushHistory(state)
   const values = cloneBoard(next.values)
   values[index] = digit
-  const notes = clearPeerNotes(next.notes, index, digit, state.size)
+  const autoClear = options?.autoClearNotes !== false
+  const notes = autoClear ? clearPeerNotes(next.notes, index, digit, state.size) : next.notes.slice()
+  if (!autoClear) notes[index] = 0
   const mistakes = digit !== state.solution[index] ? next.mistakes + 1 : next.mistakes
   return withCompletion({ ...next, values, notes, mistakes }, state)
+}
+
+export function placeDigit(
+  state: GameState,
+  index: number,
+  digit: number,
+  options?: { autoClearNotes?: boolean },
+): GameState {
+  return enterDigit(selectCell(state, index), digit, options)
 }
 
 export function eraseCell(state: GameState): GameState {

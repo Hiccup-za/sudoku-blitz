@@ -42,4 +42,6 @@ export const STORAGE_KEYS = {
   lastGame: 'ninefold.lastGame',
   style: 'ninefold.style',
   sound: 'ninefold.sound',
+  prefs: 'ninefold.prefs.v1',
+  stats: 'ninefold.stats.v1',
 } as const

@@ -13,6 +13,20 @@ export function trophyTier(completed: number, days: number): TrophyTier {
   return 'none'
 }
 
+export function nextMilestoneCallout(completed: number, days: number): string {
+  if (completed >= days) return 'Gold month complete'
+  if (completed >= 20) {
+    const left = days - completed
+    return `${left} more crown${left === 1 ? '' : 's'} for Gold`
+  }
+  if (completed >= 10) {
+    const left = 20 - completed
+    return `${left} more crown${left === 1 ? '' : 's'} for Silver`
+  }
+  const left = 10 - completed
+  return `${left} more crown${left === 1 ? '' : 's'} for Bronze`
+}
+
 export function monthTrophyProgress(map: DailyMap, year: number, month: number): {
   completed: number
   days: number

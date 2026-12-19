@@ -2,22 +2,24 @@ import { boxShape } from '../engine/mini'
 import { colOf, rowOf, sameBox } from '../game/board'
 import { conflictsOf, unitContains, type GameState } from '../game/state'
 import type { TileStyle } from '../game/prefs'
-import { TILE_COLORS } from './tiles'
+import { tileFill } from './tiles'
 
 export function Board(props: {
   game: GameState
   style: TileStyle
+  highlightMatches: boolean
+  armedDigit: number | null
   onSelect: (index: number) => void
-  onResume: () => void
 }) {
   const { game } = props
   const conflicts = conflictsOf(game)
   const selected = game.selected
   const selectedValue = selected != null ? game.values[selected] : 0
+  const matchValue = props.highlightMatches ? selectedValue || props.armedDigit || 0 : 0
   const { rows: boxRows, cols: boxCols } = boxShape(game.size)
 
   return (
-    <div className="board-wrap">
+    <div className={`board-wrap ${game.paused ? 'is-paused' : ''}`}>
       <div
         className={`board size-${game.size} ${props.style}`}
         role="grid"
@@ -35,7 +37,7 @@ export function Board(props: {
             (row === rowOf(selected, game.size) ||
               col === colOf(selected, game.size) ||
               sameBox(index, selected, game.size))
-          const same = Boolean(selectedValue && value === selectedValue)
+          const same = Boolean(matchValue && value === matchValue)
           const glowing = game.glowUnits.some((unit) => unitContains(unit, index, game.size))
           const classes = [
             'cell',
@@ -52,7 +54,7 @@ export function Board(props: {
           ]
             .filter(Boolean)
             .join(' ')
-          const tileColor = props.style === 'color' && value ? TILE_COLORS[value] : undefined
+          const fill = tileFill(props.style, value)
           return (
             <button
               key={index}
@@ -61,8 +63,13 @@ export function Board(props: {
               aria-label={`Row ${row + 1} column ${col + 1}${value ? `, ${value}` : ''}`}
             >
               {value ? (
-                <span className="tile" style={tileColor ? { background: tileColor } : undefined}>
+                <span
+                  key={`${index}-${value}`}
+                  className="tile"
+                  style={fill ? { background: fill } : undefined}
+                >
                   {value}
+                  {!game.givens[index] && <i className="user-pip" />}
                 </span>
               ) : (
                 <span
@@ -81,17 +88,6 @@ export function Board(props: {
           )
         })}
       </div>
-      {game.paused && (
-        <div className="pause-mask">
-          <div>
-            <h2>Paused</h2>
-            <p className="muted">The board is hidden while the clock is stopped.</p>
-            <button className="primary-btn" onClick={props.onResume}>
-              Resume
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
