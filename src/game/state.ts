@@ -74,7 +74,7 @@ export function createGame(options: {
     values: cloneBoard(puzzle),
     notes: emptyNotes(size),
     givens: puzzle.map((v) => v !== 0),
-    selected: puzzle.findIndex((v) => v === 0),
+    selected: null,
     notesMode: false,
     history: [],
     future: [],
@@ -274,6 +274,7 @@ export function resetBoard(state: GameState): GameState {
     glowUnits: [],
     hintIndex: null,
     paused: false,
+    selected: null,
   }
 }
 

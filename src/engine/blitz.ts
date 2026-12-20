@@ -1,18 +1,25 @@
 import { generatePuzzleSafe } from './generator'
-import { BOX_OF, COL_OF, ROW_OF, UNITS, bitOf, firstDigit, popcount } from './grid'
+import { BOX_OF, COL_OF, ROW_OF, UNITS, bitOf, popcount } from './grid'
 import { LogicBoard, eliminateUntilStable, techniquesFor } from './logic'
 import { hashString } from './rng'
+import { pickSpotlight, type LastMove, type Profile } from './spotlight'
 import type { Difficulty, Puzzle } from './types'
 import { CELLS } from './types'
 
-export type SpeedTier = 'blitz' | 'fast' | 'clean' | 'normal'
-export type SpotlightKind = 'naked-single' | 'hidden-single' | 'tight-deduction' | 'fallback'
+export {
+  blitzSpotlightProfile,
+  pickSpotlight,
+  poolACells,
+  profileForBoard,
+  profileForTier,
+  strongerProfile,
+  type LastMove,
+  type Profile,
+  type Spotlight,
+  type Technique,
+} from './spotlight'
 
-export interface SpotlightTarget {
-  index: number
-  digit: number
-  kind: SpotlightKind
-}
+export type SpeedTier = 'blitz' | 'fast' | 'clean' | 'normal'
 
 export interface BlitzScoreState {
   score: number
@@ -143,10 +150,6 @@ function eliminationTechniquesForHeat(heat: number) {
   return techniquesFor('ultra')
 }
 
-function pickLowest(cells: number[]): number {
-  return cells.reduce((best, cell) => (cell < best ? cell : best), cells[0])
-}
-
 export function isNakedSingle(values: ArrayLike<number>, index: number): boolean {
   const board = new LogicBoard(values)
   return !board.values[index] && popcount(board.cands[index]) === 1
@@ -166,64 +169,21 @@ export function isImmediatelyDeducible(values: ArrayLike<number>, index: number,
   return nakedSingleCells(board).includes(index) || hiddenSingleCells(board).includes(index)
 }
 
-export function pickSpotlight(
-  values: ArrayLike<number>,
-  solution: ArrayLike<number>,
-  heat = 0,
-): SpotlightTarget | null {
-  const board = new LogicBoard(values)
-  if (board.isSolved()) return null
-
-  const naked = nakedSingleCells(board)
-  if (naked.length) {
-    const index = pickLowest(naked)
-    return { index, digit: solution[index], kind: 'naked-single' }
-  }
-
-  const hidden = hiddenSingleCells(board)
-  if (hidden.length) {
-    const index = pickLowest(hidden)
-    return { index, digit: solution[index], kind: 'hidden-single' }
-  }
-
-  if (heat > 0) {
-    const reduced = board.clone()
-    eliminateUntilStable(reduced, eliminationTechniquesForHeat(heat))
-    const tight = [...new Set([...nakedSingleCells(reduced), ...hiddenSingleCells(reduced)])].filter(
-      (index) => !values[index],
-    )
-    if (tight.length) {
-      const index = pickLowest(tight)
-      return { index, digit: solution[index], kind: 'tight-deduction' }
-    }
-  }
-
-  let best = -1
-  let bestCount = 10
-  for (let i = 0; i < CELLS; i++) {
-    if (values[i]) continue
-    const count = popcount(board.cands[i])
-    if (count < bestCount) {
-      bestCount = count
-      best = i
-    }
-  }
-  if (best < 0) return null
-  return { index: best, digit: solution[best] || firstDigit(board.cands[best]), kind: 'fallback' }
-}
-
 export function spotlightOrder(
   puzzle: ArrayLike<number>,
   solution: ArrayLike<number>,
-  heat = 0,
+  profile: Profile = 'easy',
+  tier = 0,
 ): number[] {
   const values = Array.from(puzzle)
   const order: number[] = []
+  let lastMove: LastMove | null = null
   for (let step = 0; step < CELLS; step++) {
-    const target = pickSpotlight(values, solution, heat)
+    const target = pickSpotlight(values, solution, lastMove, profile, tier)
     if (!target) break
     order.push(target.index)
     values[target.index] = solution[target.index]
+    lastMove = { index: target.index, digit: solution[target.index] }
   }
   return order
 }

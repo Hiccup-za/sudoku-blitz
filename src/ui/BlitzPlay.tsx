@@ -7,12 +7,14 @@ import {
   createCasualScoreState,
   createScoreState,
   generateDailyBlitzPuzzle,
+  blitzSpotlightProfile,
   pickSpotlight,
   runExpired,
   speedLabel,
   tickClock,
   zoneWaveCells,
   type BlitzScoreState,
+  type LastMove,
 } from '../engine/blitz'
 import { createGame, type GameState } from '../game/state'
 import {
@@ -77,12 +79,15 @@ export function BlitzPlay(props: {
   const gameRef = useRef<GameState | null>(null)
   const scoreRef = useRef(score)
   const spotlightAtRef = useRef(spotlightAt)
+  const lastMoveRef = useRef<LastMove | null>(null)
+  const [lastMove, setLastMove] = useState<LastMove | null>(null)
 
   const heat = props.mode === 'daily' ? 0 : blitzHeat(score.boardsCleared, score.streak, score.cellsCleared)
   const spotlight = useMemo(() => {
     if (!game) return null
-    return pickSpotlight(game.values, game.solution, heat)
-  }, [game, heat])
+    const profile = blitzSpotlightProfile(props.mode, heat, game.difficulty)
+    return pickSpotlight(game.values, game.solution, lastMove, profile, heat)
+  }, [game, heat, lastMove, props.mode])
 
   useEffect(() => {
     let cancelled = false
@@ -105,8 +110,11 @@ export function BlitzPlay(props: {
         puzzle: puzzle.puzzle,
         solution: puzzle.solution,
       })
-      const target = pickSpotlight(next.values, next.solution, 0)
-      const dealt = { ...next, selected: target?.index ?? next.selected }
+      lastMoveRef.current = null
+      setLastMove(null)
+      const profile = blitzSpotlightProfile(props.mode, 0, next.difficulty)
+      const target = pickSpotlight(next.values, next.solution, null, profile, 0)
+      const dealt = { ...next, selected: target?.index ?? null }
       gameRef.current = dealt
       setGame(dealt)
       const landed = Date.now()
@@ -196,8 +204,12 @@ export function BlitzPlay(props: {
       setMultAmount(0.6)
       setMultJuice((value) => value + 1)
     }
+    const placed = { index, digit }
+    lastMoveRef.current = placed
+    setLastMove(placed)
     const nextHeat = props.mode === 'daily' ? 0 : blitzHeat(result.state.boardsCleared, result.state.streak, result.state.cellsCleared)
-    const nextTarget = pickSpotlight(values, currentGame.solution, nextHeat)
+    const profile = blitzSpotlightProfile(props.mode, nextHeat, currentGame.difficulty)
+    const nextTarget = pickSpotlight(values, currentGame.solution, placed, profile, nextHeat)
     const nextGame = { ...currentGame, values, selected: nextTarget?.index ?? index }
     gameRef.current = nextGame
     setGame(nextGame)

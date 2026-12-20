@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { generatePuzzleAsync } from './engine/client'
 import { generateMiniPuzzle, type MiniSize } from './engine/mini'
 import { DIFFICULTY_LABEL, type Difficulty } from './engine/types'
-import { loadGame, loadLastGame, saveGame } from './game/persist'
+import { loadGame, saveGame } from './game/persist'
 import {
   loadGameplayPrefs,
   loadTileStyle,
@@ -30,36 +30,53 @@ import {
   undo,
   type GameState,
 } from './game/state'
-import { loadStats, recordSolve, statsKey, type StatsMap } from './game/stats'
+import { loadStats, modeStats, recordSolve, statsKey } from './game/stats'
 import { browserStore } from './game/storage'
 import { Board } from './ui/Board'
 import { ClassicMarquee } from './ui/BalatroMarquee'
+import { ClassicMenu } from './ui/ClassicMenu'
 import { CrownIcon } from './ui/icons'
-import { NewGameSheet } from './ui/NewGameSheet'
 import { NumPad } from './ui/NumPad'
 import { StyleSheet } from './ui/StyleSheet'
 
-type Sheet = 'play' | 'themes' | null
+type Sheet = 'menu' | 'themes' | null
+
+function freshClassic(game: GameState): GameState {
+  return { ...game, selected: null, hintIndex: null }
+}
 
 export function ClassicMode(props: { onHome: () => void }) {
   const store = useMemo(() => browserStore(), [])
-  const booted = useRef(false)
-  const wasCompleted = useRef(Boolean(loadLastGame(store)?.completed))
-  const [sheet, setSheet] = useState<Sheet>('play')
-  const [game, setGame] = useState<GameState | null>(() => loadLastGame(store))
+  const wasCompleted = useRef(false)
+  const [sheet, setSheet] = useState<Sheet>('menu')
+  const [game, setGame] = useState<GameState | null>(null)
   const [loading, setLoading] = useState(false)
   const [tileStyle, setTileStyle] = useState<TileStyle>(() => loadTileStyle(store))
   const [prefs, setPrefs] = useState<GameplayPrefs>(() => loadGameplayPrefs(store))
-  const [stats, setStats] = useState<StatsMap>(() => loadStats(store))
   const [hintGlow, setHintGlow] = useState(false)
   const [armedDigit, setArmedDigit] = useState<number | null>(null)
   const [newBest, setNewBest] = useState(false)
+  const [menuTimes, setMenuTimes] = useState<Partial<Record<Difficulty, number | null>>>({})
+
+  function refreshMenuTimes() {
+    const next: Partial<Record<Difficulty, number | null>> = {}
+    for (const difficulty of ['easy', 'medium', 'hard', 'ultra'] as Difficulty[]) {
+      const saved = loadGame(store, freeGameId(difficulty))
+      if (saved && !saved.completed) next[difficulty] = saved.elapsedMs
+      else next[difficulty] = modeStats(loadStats(store), difficulty).bestMs
+    }
+    setMenuTimes(next)
+  }
 
   useEffect(() => {
-    if (!game || game.paused || game.completed) return
+    refreshMenuTimes()
+  }, [store])
+
+  useEffect(() => {
+    if (!game || sheet === 'menu' || game.paused || game.completed) return
     const id = window.setInterval(() => setGame((current) => (current ? tick(current, 1000) : current)), 1000)
     return () => window.clearInterval(id)
-  }, [game])
+  }, [game, sheet])
 
   useEffect(() => {
     if (!game) return
@@ -70,7 +87,6 @@ export function ClassicMode(props: { onHome: () => void }) {
     if (!game) return
     if (game.completed && !wasCompleted.current) {
       const result = recordSolve(store, statsKey(game.kind, game.difficulty, game.size), game.elapsedMs)
-      setStats(result.map)
       setNewBest(result.newBest)
       playTone(prefs.sound, 'complete')
     }
@@ -85,13 +101,15 @@ export function ClassicMode(props: { onHome: () => void }) {
     if (!fresh) {
       const existing = loadGame(store, id)
       if (existing && !existing.completed) {
-        setGame(existing)
+        wasCompleted.current = false
+        setGame(freshClassic(existing))
         return
       }
     }
     setLoading(true)
     try {
       const puzzle = await generatePuzzleAsync(difficulty)
+      wasCompleted.current = false
       setGame(createGame({ id, kind: 'free', difficulty, size: 9, puzzle: puzzle.puzzle, solution: puzzle.solution }))
     } finally {
       setLoading(false)
@@ -104,7 +122,7 @@ export function ClassicMode(props: { onHome: () => void }) {
     if (!fresh) {
       const existing = loadGame(store, id)
       if (existing && !existing.completed) {
-        setGame(existing)
+        setGame(freshClassic(existing))
         return
       }
     }
@@ -112,11 +130,11 @@ export function ClassicMode(props: { onHome: () => void }) {
     setGame(createGame({ id, kind: 'mini', difficulty: 'easy', size, puzzle: puzzle.puzzle, solution: puzzle.solution }))
   }
 
-  useEffect(() => {
-    if (booted.current || game) return
-    booted.current = true
-    void startFree('easy')
-  }, [game])
+  function openMenu() {
+    setArmedDigit(null)
+    refreshMenuTimes()
+    setSheet('menu')
+  }
 
   function handleDigit(digit: number) {
     if (!game) return
@@ -139,6 +157,16 @@ export function ClassicMode(props: { onHome: () => void }) {
     setGame(selectCell(game, index))
   }
 
+  if (sheet === 'menu' && !loading) {
+    return (
+      <ClassicMenu
+        times={menuTimes}
+        onBack={props.onHome}
+        onPick={(difficulty) => void startFree(difficulty)}
+      />
+    )
+  }
+
   return (
     <>
       <ClassicPlay
@@ -153,7 +181,7 @@ export function ClassicMode(props: { onHome: () => void }) {
         onChange={setGame}
         onSelect={handleSelect}
         onDigit={handleDigit}
-        onNewGame={() => setSheet('play')}
+        onNewGame={openMenu}
         onHome={props.onHome}
         onNotes={() => game && setGame(toggleNotesMode(game))}
         onHint={() => {
@@ -170,16 +198,6 @@ export function ClassicMode(props: { onHome: () => void }) {
           else void startFree(game.difficulty, true)
         }}
       />
-      {sheet === 'play' && (
-        <NewGameSheet
-          game={game}
-          stats={stats}
-          onClose={() => setSheet(null)}
-          onResume={() => setSheet(null)}
-          onFree={(difficulty) => void startFree(difficulty, true)}
-          onMini={(size) => startMini(size, true)}
-        />
-      )}
       {sheet === 'themes' && (
         <StyleSheet
           style={tileStyle}

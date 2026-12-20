@@ -81,6 +81,20 @@ describe('gameplay state', () => {
     expect(conflicts[2]).toBe(true)
   })
 
+  it('starts Classic with no selected cell and keeps that cell after a placement', () => {
+    let game = fresh()
+    expect(game.selected).toBeNull()
+    game = enterDigit(game, 4)
+    expect(game.values[2]).toBe(0)
+    game = selectCell(game, 2)
+    game = enterDigit(game, 4)
+    expect(game.values[2]).toBe(4)
+    expect(game.selected).toBe(2)
+    game = eraseCell(game)
+    expect(game.values[2]).toBe(0)
+    expect(game.selected).toBe(2)
+  })
+
   it('erase and hint mutate the selected cell', () => {
     let game = fresh()
     game = selectCell(game, 2)

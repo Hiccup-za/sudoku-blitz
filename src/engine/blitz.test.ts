@@ -23,18 +23,18 @@ import {
 describe('sudoku blitz engine', () => {
   it('picks an immediately deducible empty cell on an easy board', () => {
     const puzzle = generatePuzzle({ difficulty: 'easy', seed: 20261220 })
-    const target = pickSpotlight(puzzle.puzzle, puzzle.solution, 0)
+    const target = pickSpotlight(puzzle.puzzle, puzzle.solution, null, 'easy', 0)
     expect(target).not.toBeNull()
     expect(puzzle.puzzle[target!.index]).toBe(0)
     expect(target!.digit).toBe(puzzle.solution[target!.index])
     expect(isImmediatelyDeducible(puzzle.puzzle, target!.index, 0)).toBe(true)
-    expect(['naked-single', 'hidden-single']).toContain(target!.kind)
+    expect(['FH', 'HB', 'HL', 'NS']).toContain(target!.kind)
   }, 30000)
 
   it('keeps spotlighting deducible cells through a full easy solve order', () => {
     const puzzle = generatePuzzle({ difficulty: 'easy', seed: 77 })
     const values = puzzle.puzzle.slice()
-    const order = spotlightOrder(puzzle.puzzle, puzzle.solution, 0)
+    const order = spotlightOrder(puzzle.puzzle, puzzle.solution, 'easy', 0)
     expect(order.length).toBe(values.filter((v) => !v).length)
     for (const index of order) {
       expect(isImmediatelyDeducible(values, index, 0)).toBe(true)
@@ -128,7 +128,7 @@ describe('sudoku blitz engine', () => {
     const b = generateDailyBlitzPuzzle('2026-12-20')
     expect(a.puzzle).toEqual(b.puzzle)
     expect(a.solution).toEqual(b.solution)
-    expect(spotlightOrder(a.puzzle, a.solution, 0)).toEqual(spotlightOrder(b.puzzle, b.solution, 0))
+    expect(spotlightOrder(a.puzzle, a.solution, 'easy', 0)).toEqual(spotlightOrder(b.puzzle, b.solution, 'easy', 0))
     const other = generateDailyBlitzPuzzle('2026-12-21')
     expect(other.puzzle).not.toEqual(a.puzzle)
   }, 30000)
@@ -185,7 +185,7 @@ describe('sudoku blitz engine', () => {
   it('always spotlights a valid empty cell on generated boards', () => {
     for (const seed of [11, 29, 2026]) {
       const puzzle = generatePuzzle({ difficulty: 'easy', seed })
-      const target = pickSpotlight(puzzle.puzzle, puzzle.solution, 0)
+      const target = pickSpotlight(puzzle.puzzle, puzzle.solution, null, 'easy', 0)
       expect(target).not.toBeNull()
       expect(target!.index).toBeGreaterThanOrEqual(0)
       expect(target!.index).toBeLessThan(81)
