@@ -7,7 +7,7 @@ import {
   upsertDailyRecord,
   type DailyMap,
 } from './game/calendar'
-import { loadBlitzBest, loadSoundOn, recordBlitzBest, saveSoundOn } from './game/blitzStore'
+import { loadBlitzBest, loadSoundOn, recordBlitzBest, recordCasualBest, saveSoundOn } from './game/blitzStore'
 import { browserStore } from './game/storage'
 import { allTimeCrowns } from './game/trophies'
 import { ClassicMode } from './ClassicMode'
@@ -32,11 +32,17 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState(todayKey)
   const [runSeed, setRunSeed] = useState(() => Date.now() >>> 0)
   const [dailyKey, setDailyKey] = useState(todayKey)
-  const [blitzMode, setBlitzMode] = useState<'sprint' | 'daily'>('sprint')
+  const [blitzMode, setBlitzMode] = useState<'sprint' | 'daily' | 'casual'>('sprint')
   const [summary, setSummary] = useState<(BlitzScoreState & { newBest: boolean }) | null>(null)
 
   function startSprint() {
     setBlitzMode('sprint')
+    setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
+    setView('blitz')
+  }
+
+  function startCasual() {
+    setBlitzMode('casual')
     setRunSeed((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)
     setView('blitz')
   }
@@ -50,8 +56,11 @@ export default function App() {
   }
 
   function finishRun(state: BlitzScoreState) {
-    const result = recordBlitzBest(store, state.score, state.maxStreak)
-    setBest(result.best)
+    const result =
+      blitzMode === 'casual'
+        ? recordCasualBest(store, state.score, state.maxStreak)
+        : recordBlitzBest(store, state.score, state.maxStreak)
+    if (blitzMode !== 'casual') setBest(result.best)
     setSummary({ ...state, newBest: result.newBest })
     setView('summary')
   }
@@ -64,6 +73,7 @@ export default function App() {
             bestScore={best.score}
             crowns={allTimeCrowns(dailyMap)}
             onBlitz={startSprint}
+            onCasual={startCasual}
             onDaily={() => setView('daily')}
             onClassic={() => setView('classic')}
           />
@@ -127,7 +137,8 @@ export default function App() {
             blitzHits={summary.blitzHits}
             zonesCleared={summary.zonesCleared}
             timeMs={summary.timeMs}
-            onAgain={() => (blitzMode === 'daily' ? startDaily(dailyKey) : startSprint())}
+            casual={blitzMode === 'casual'}
+            onAgain={() => (blitzMode === 'daily' ? startDaily(dailyKey) : blitzMode === 'casual' ? startCasual() : startSprint())}
             onHome={() => setView('home')}
           />
         )}

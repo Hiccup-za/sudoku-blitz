@@ -36,6 +36,10 @@ export interface HitResult {
   feverStarted: boolean
 }
 
+export interface BlitzHitOptions {
+  timed?: boolean
+}
+
 export const BLITZ_START_MS = 90_000
 export const ZONE_BONUS = 1000
 export const ZONE_TIME_MS = 5000
@@ -224,6 +228,14 @@ export function spotlightOrder(
   return order
 }
 
+export function createCasualScoreState(): BlitzScoreState {
+  return createScoreState(0)
+}
+
+export function runExpired(timeMs: number, timed: boolean): boolean {
+  return timed && timeMs <= 0
+}
+
 export function createScoreState(timeMs = BLITZ_START_MS): BlitzScoreState {
   return {
     score: 0,
@@ -287,7 +299,9 @@ export function applyCorrectHit(
   elapsedMs: number,
   valuesAfter: ArrayLike<number>,
   index: number,
+  options: BlitzHitOptions = {},
 ): HitResult {
+  const timed = options.timed !== false
   const streak = state.streak + 1
   const multiplier = multiplierForStreak(streak)
   const fever = isFever(streak)
@@ -297,7 +311,7 @@ export function applyCorrectHit(
   let gained = baseScore(tier) * multiplier
   gained += zones * ZONE_BONUS * multiplier
   if (boardClear) gained += BOARD_BONUS
-  const timeMs = state.timeMs + zones * ZONE_TIME_MS + (boardClear ? BOARD_TIME_MS : 0)
+  const timeMs = timed ? state.timeMs + zones * ZONE_TIME_MS + (boardClear ? BOARD_TIME_MS : 0) : state.timeMs
   return {
     state: {
       score: state.score + gained,
@@ -319,13 +333,14 @@ export function applyCorrectHit(
   }
 }
 
-export function applyWrongHit(state: BlitzScoreState): BlitzScoreState {
+export function applyWrongHit(state: BlitzScoreState, options: BlitzHitOptions = {}): BlitzScoreState {
+  const timed = options.timed !== false
   return {
     ...state,
     streak: 0,
     multiplier: 1,
     fever: false,
-    timeMs: Math.max(0, state.timeMs - WRONG_PENALTY_MS),
+    timeMs: timed ? Math.max(0, state.timeMs - WRONG_PENALTY_MS) : state.timeMs,
   }
 }
 

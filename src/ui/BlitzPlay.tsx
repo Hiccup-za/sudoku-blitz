@@ -4,9 +4,11 @@ import {
   applyCorrectHit,
   applyWrongHit,
   blitzHeat,
+  createCasualScoreState,
   createScoreState,
   generateDailyBlitzPuzzle,
   pickSpotlight,
+  runExpired,
   speedLabel,
   tickClock,
   zoneWaveCells,
@@ -54,7 +56,7 @@ function SoundIcon({ on }: { on: boolean }) {
 }
 
 export function BlitzPlay(props: {
-  mode: 'sprint' | 'daily'
+  mode: 'sprint' | 'daily' | 'casual'
   dateKey?: string
   seed: number
   sound: boolean
@@ -66,7 +68,8 @@ export function BlitzPlay(props: {
   const [loading, setLoading] = useState(true)
   const [boardIndex, setBoardIndex] = useState(0)
   const [game, setGame] = useState<GameState | null>(null)
-  const [score, setScore] = useState<BlitzScoreState>(() => createScoreState())
+  const timed = props.mode !== 'casual'
+  const [score, setScore] = useState<BlitzScoreState>(() => (props.mode === 'casual' ? createCasualScoreState() : createScoreState()))
   const [paused, setPaused] = useState(false)
   const [spotlightAt, setSpotlightAt] = useState(() => Date.now())
   const [slamIndex, setSlamIndex] = useState<number | null>(null)
@@ -129,7 +132,7 @@ export function BlitzPlay(props: {
   }, [boardIndex, props.mode, props.dateKey, props.seed])
 
   useEffect(() => {
-    if (paused || loading || finished.current) return
+    if (!timed || paused || loading || finished.current) return
     const id = window.setInterval(() => {
       setScore((current) => {
         const next = tickClock(current, 200)
@@ -138,14 +141,14 @@ export function BlitzPlay(props: {
       })
     }, 200)
     return () => window.clearInterval(id)
-  }, [paused, loading])
+  }, [paused, loading, timed])
 
   const onFinish = props.onFinish
   useEffect(() => {
-    if (score.timeMs > 0 || finished.current || loading) return
+    if (!runExpired(score.timeMs, timed) || finished.current || loading) return
     finished.current = true
     onFinish(score)
-  }, [score, loading, onFinish])
+  }, [score, loading, onFinish, timed])
 
   useEffect(() => {
     if (!game || !import.meta.env.DEV) return
@@ -192,7 +195,7 @@ export function BlitzPlay(props: {
     const currentScore = scoreRef.current
     if (!currentGame || paused || finished.current || currentGame.givens[index] || currentGame.values[index]) return
     if (digit !== currentGame.solution[index]) {
-      const nextScore = applyWrongHit(currentScore)
+      const nextScore = applyWrongHit(currentScore, { timed })
       scoreRef.current = nextScore
       setScore(nextScore)
       setWrongIndex(index)
@@ -200,14 +203,14 @@ export function BlitzPlay(props: {
       window.setTimeout(() => setShake(false), 280)
       window.setTimeout(() => setWrongIndex(null), 320)
       const point = cellPoint(index)
-      pushCallout({ x: point.x, y: point.y, stamp: '-3s', tone: 'red' }, 700)
+      if (timed) pushCallout({ x: point.x, y: point.y, stamp: '-3s', tone: 'red' }, 700)
       playBlitzWrong(props.sound)
       return
     }
     const values = currentGame.values.slice()
     values[index] = digit
     const elapsed = Date.now() - spotlightAtRef.current
-    const result = applyCorrectHit(currentScore, elapsed, values, index)
+    const result = applyCorrectHit(currentScore, elapsed, values, index, { timed })
     scoreRef.current = result.state
     setScore(result.state)
     const nextHeat = props.mode === 'daily' ? 0 : blitzHeat(result.state.boardsCleared, result.state.streak, result.state.cellsCleared)
@@ -233,7 +236,9 @@ export function BlitzPlay(props: {
       result.boardClear
         ? 'BOARD JACKPOT!'
         : result.zones
-          ? 'ZONE CLEAR +5s!'
+          ? timed
+            ? 'ZONE CLEAR +5s!'
+            : 'ZONE CLEAR!'
           : result.feverStarted
             ? 'OVERDRIVE!'
             : result.state.streak >= 5
@@ -312,9 +317,9 @@ export function BlitzPlay(props: {
           <strong>{displayScore.toLocaleString()}</strong>
           <span className={`mult-pill ${heatTone}`}>×{score.multiplier}</span>
         </div>
-        <div className={`blitz-clock ${score.timeMs < 15000 ? 'low' : ''}`}>
-          <strong>{formatClock(score.timeMs)}</strong>
-          <i className="time-fuse" style={{ width: `${clockPct}%` }} />
+        <div className={`blitz-clock ${timed ? '' : 'casual'} ${timed && score.timeMs < 15000 ? 'low' : ''}`}>
+          <strong>{timed ? formatClock(score.timeMs) : 'CASUAL'}</strong>
+          {timed && <i className="time-fuse" style={{ width: `${clockPct}%` }} />}
           <b className="speed-window" key={spotlightAt}>
             <em />
           </b>
@@ -351,6 +356,17 @@ export function BlitzPlay(props: {
           <div className="pause-card">
             <h2>PAUSED</h2>
             <button className="cta-btn" onClick={() => setPaused(false)}>RESUME</button>
+            {!timed && (
+              <button
+                className="ghost-btn"
+                onClick={() => {
+                  finished.current = true
+                  props.onFinish(scoreRef.current)
+                }}
+              >
+                END RUN
+              </button>
+            )}
             <button className="ghost-btn" onClick={props.onHome}>HOME</button>
           </div>
         </div>

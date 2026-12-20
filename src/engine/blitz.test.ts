@@ -5,6 +5,7 @@ import {
   applyWrongHit,
   baseScore,
   blitzHeat,
+  createCasualScoreState,
   createScoreState,
   dailyBlitzSeed,
   generateDailyBlitzPuzzle,
@@ -12,8 +13,10 @@ import {
   isImmediatelyDeducible,
   multiplierForStreak,
   pickSpotlight,
+  runExpired,
   speedTier,
   spotlightOrder,
+  tickClock,
   zoneWaveCells,
 } from './blitz'
 
@@ -133,6 +136,50 @@ describe('sudoku blitz engine', () => {
   it('raises heat as the run escalates', () => {
     expect(blitzHeat(0, 0, 0)).toBe(0)
     expect(blitzHeat(2, 6, 30)).toBeGreaterThan(0)
+  })
+
+  it('keeps Casual Blitz untimed with full speed and zone scoring', () => {
+    const casual = createCasualScoreState()
+    expect(casual.timeMs).toBe(0)
+    expect(runExpired(casual.timeMs, false)).toBe(false)
+    expect(runExpired(0, true)).toBe(true)
+    expect(tickClock(casual, 90_000).timeMs).toBe(0)
+
+    const open = Array.from({ length: 81 }, () => 0)
+    open[0] = 5
+    const first = applyCorrectHit(casual, 1200, open, 0, { timed: false })
+    expect(first.tier).toBe('blitz')
+    expect(first.gained).toBe(300)
+    expect(first.state.multiplier).toBe(1)
+    expect(first.state.timeMs).toBe(0)
+
+    open[1] = 6
+    const second = applyCorrectHit(first.state, 800, open, 1, { timed: false })
+    expect(second.tier).toBe('blitz')
+    expect(second.state.streak).toBe(2)
+    expect(second.state.multiplier).toBe(2)
+    expect(second.gained).toBe(300 * 2)
+    expect(second.state.timeMs).toBe(0)
+
+    const rowClear = Array.from({ length: 81 }, (_, i) => (i < 9 ? 1 : 0))
+    const zoned = applyCorrectHit(createCasualScoreState(), 2000, rowClear, 8, { timed: false })
+    expect(zoned.tier).toBe('fast')
+    expect(zoned.zones).toBe(1)
+    expect(zoned.gained).toBe(200 * 1 + 1000 * 1)
+    expect(zoned.state.timeMs).toBe(0)
+
+    const filled = Array.from({ length: 81 }, () => 1)
+    const jackpot = applyCorrectHit(second.state, 4000, filled, 80, { timed: false })
+    expect(jackpot.boardClear).toBe(true)
+    expect(jackpot.zones).toBe(3)
+    expect(jackpot.gained).toBe(120 * 3 + 3 * 1000 * 3 + 5000)
+    expect(jackpot.state.timeMs).toBe(0)
+
+    const wrong = applyWrongHit(second.state, { timed: false })
+    expect(wrong.streak).toBe(0)
+    expect(wrong.multiplier).toBe(1)
+    expect(wrong.timeMs).toBe(0)
+    expect(wrong.score).toBe(second.state.score)
   })
 
   it('always spotlights a valid empty cell on generated boards', () => {

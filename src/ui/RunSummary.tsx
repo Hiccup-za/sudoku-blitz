@@ -14,13 +14,15 @@ export function RunSummary(props: {
   blitzHits: number
   zonesCleared: number
   timeMs: number
+  casual?: boolean
   onAgain: () => void
   onHome: () => void
 }) {
   const rank = rankFor(props.score, props.maxStreak)
+  const kicker = props.casual ? 'CASUAL RUN' : props.timeMs <= 0 ? "TIME'S UP!" : 'RUN COMPLETE'
   return (
     <div className="summary-screen">
-      <p className="summary-kicker">{props.timeMs <= 0 ? "TIME'S UP!" : 'RUN COMPLETE'}</p>
+      <p className="summary-kicker">{kicker}</p>
       <strong className="summary-score">{props.score.toLocaleString()}</strong>
       <div className="summary-badges">
         <span className={`rank-badge rank-${rank.replace('+', 'plus')}`}>{rank}</span>

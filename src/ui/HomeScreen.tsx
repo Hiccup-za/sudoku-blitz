@@ -4,6 +4,7 @@ export function HomeScreen(props: {
   bestScore: number
   crowns: number
   onBlitz: () => void
+  onCasual: () => void
   onDaily: () => void
   onClassic: () => void
 }) {
@@ -29,6 +30,9 @@ export function HomeScreen(props: {
       </p>
       <button className="play-blitz" onClick={props.onBlitz}>
         PLAY BLITZ
+      </button>
+      <button className="casual-blitz" onClick={props.onCasual}>
+        CASUAL BLITZ
       </button>
       <button className="daily-blitz" onClick={props.onDaily}>
         <CrownIcon className="crown-mark" />
