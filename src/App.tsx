@@ -126,6 +126,7 @@ export default function App() {
             maxStreak={summary.maxStreak}
             blitzHits={summary.blitzHits}
             zonesCleared={summary.zonesCleared}
+            timeMs={summary.timeMs}
             onAgain={() => (blitzMode === 'daily' ? startDaily(dailyKey) : startSprint())}
             onHome={() => setView('home')}
           />

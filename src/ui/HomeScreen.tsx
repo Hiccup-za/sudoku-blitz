@@ -9,11 +9,24 @@ export function HomeScreen(props: {
 }) {
   return (
     <div className="home-screen">
-      <div className="home-mark" aria-hidden="true">
-        <i /><i /><i /><i /><i /><i /><i /><i /><i />
+      <div className="home-emblem" aria-hidden="true">
+        <i>7</i>
+        <i>1</i>
+        <i>4</i>
       </div>
-      <h1>SUDOKU BLITZ</h1>
-      <p className="home-best">Best {props.bestScore.toLocaleString()}</p>
+      <h1>
+        <span className="word-sudoku">SUDOKU</span>
+        <span className="word-blitz">
+          BLITZ
+          <svg className="bolt" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M13.2 2 4 13.4h6.1L9.4 22 20 9.8h-6.4L13.2 2Z" />
+          </svg>
+        </span>
+      </h1>
+      <p className="home-best">
+        BEST SCORE
+        <strong>{props.bestScore.toLocaleString()}</strong>
+      </p>
       <button className="play-blitz" onClick={props.onBlitz}>
         PLAY BLITZ
       </button>
@@ -23,7 +36,7 @@ export function HomeScreen(props: {
         <span>{props.crowns}</span>
       </button>
       <button className="classic-link" onClick={props.onClassic}>
-        Classic Mode
+        CLASSIC MODE
       </button>
     </div>
   )

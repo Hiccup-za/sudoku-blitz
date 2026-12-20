@@ -61,7 +61,7 @@ export function DailyCalendar(props: {
     <div className={`daily-screen ${props.mode === 'year' ? 'year-mode' : 'month-mode'}`}>
       <header className="daily-top">
         {props.onHome && (
-          <button className="daily-home-inline" onClick={props.onHome}>Home</button>
+          <button className="daily-home-inline" onClick={props.onHome}>HOME</button>
         )}
         {props.mode === 'month' ? (
           <div className="month-nav">
@@ -183,7 +183,7 @@ export function DailyCalendar(props: {
                 disabled={!selectedPlayable}
                 onClick={() => props.onPlay(props.selectedKey, selectedStatus === 'completed')}
               >
-                {selectedStatus === 'completed' ? 'Redeal' : selectedStatus === 'in-progress' ? 'Continue' : 'Play'}
+                {selectedStatus === 'completed' ? 'REDEAL' : selectedStatus === 'in-progress' ? 'CONTINUE' : 'PLAY'}
               </button>
             </div>
           </div>

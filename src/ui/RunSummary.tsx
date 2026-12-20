@@ -1,3 +1,11 @@
+function rankFor(score: number, maxStreak: number): string {
+  if (score >= 80000 || (score >= 50000 && maxStreak >= 10)) return 'S+'
+  if (score >= 40000) return 'S'
+  if (score >= 22000) return 'A'
+  if (score >= 10000) return 'B'
+  return 'C'
+}
+
 export function RunSummary(props: {
   score: number
   newBest: boolean
@@ -5,22 +13,27 @@ export function RunSummary(props: {
   maxStreak: number
   blitzHits: number
   zonesCleared: number
+  timeMs: number
   onAgain: () => void
   onHome: () => void
 }) {
+  const rank = rankFor(props.score, props.maxStreak)
   return (
     <div className="summary-screen">
-      <p className="summary-kicker">Run complete</p>
+      <p className="summary-kicker">{props.timeMs <= 0 ? "TIME'S UP!" : 'RUN COMPLETE'}</p>
       <strong className="summary-score">{props.score.toLocaleString()}</strong>
-      {props.newBest && <span className="best-stamp">NEW BEST</span>}
+      <div className="summary-badges">
+        <span className={`rank-badge rank-${rank.replace('+', 'plus')}`}>{rank}</span>
+        {props.newBest && <span className="best-stamp">NEW BEST!</span>}
+      </div>
       <dl className="summary-stats">
-        <div><dt>Cells Cleared</dt><dd>{props.cellsCleared}</dd></div>
-        <div><dt>Max Streak</dt><dd>{props.maxStreak}</dd></div>
-        <div><dt>Blitz Hits</dt><dd>{props.blitzHits}</dd></div>
-        <div><dt>Zones Cleared</dt><dd>{props.zonesCleared}</dd></div>
+        <div><dt>CELLS</dt><dd>{props.cellsCleared}</dd></div>
+        <div><dt>MAX STREAK</dt><dd>{props.maxStreak}</dd></div>
+        <div><dt>BLITZ HITS</dt><dd>{props.blitzHits}</dd></div>
+        <div><dt>ZONES</dt><dd>{props.zonesCleared}</dd></div>
       </dl>
       <button className="play-blitz" onClick={props.onAgain}>PLAY AGAIN</button>
-      <button className="classic-link" onClick={props.onHome}>Home</button>
+      <button className="classic-link" onClick={props.onHome}>HOME</button>
     </div>
   )
 }

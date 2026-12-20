@@ -1,7 +1,7 @@
 import { remainingForBoard } from '../game/board'
 import type { BoardSize } from '../engine/mini'
 import type { TileStyle } from '../game/prefs'
-import { TILE_COLORS } from './tiles'
+import { TILE_COLORS, TILE_DEEP } from './tiles'
 
 export function NumPad(props: {
   size: BoardSize
@@ -18,7 +18,8 @@ export function NumPad(props: {
 
   const renderDigit = (digit: number) => {
     const left = Math.max(0, remaining[digit] ?? 0)
-    const color = props.style === 'classic' ? '#1a1a1a' : TILE_COLORS[digit]
+    const color = props.style === 'classic' ? '#d7dcff' : TILE_COLORS[digit]
+    const deep = props.style === 'classic' ? '#6d7399' : TILE_DEEP[digit]
     return (
       <button
         key={digit}
@@ -32,7 +33,13 @@ export function NumPad(props: {
             <span key={i} className="chip" style={{ background: color }} />
           ))}
         </span>
-        <span className="pad-tile" style={{ background: color }}>
+        <span
+          className="pad-tile"
+          style={{
+            background: color,
+            ['--tile-deep' as string]: deep,
+          }}
+        >
           {digit}
         </span>
       </button>

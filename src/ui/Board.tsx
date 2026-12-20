@@ -2,7 +2,7 @@ import { boxShape } from '../engine/mini'
 import { colOf, rowOf, sameBox } from '../game/board'
 import { conflictsOf, unitContains, type GameState } from '../game/state'
 import type { TileStyle } from '../game/prefs'
-import { tileFill } from './tiles'
+import { tileFill, tileVars } from './tiles'
 
 function boxesFor(size: GameState['size']): number[][] {
   const { rows, cols } = boxShape(size)
@@ -29,6 +29,7 @@ export function Board(props: {
   slamIndex?: number | null
   fever?: boolean
   zoneWave?: number[] | null
+  wrongIndex?: number | null
 }) {
   const { game } = props
   const conflicts = conflictsOf(game)
@@ -91,6 +92,7 @@ export function Board(props: {
                 spotlight === index ? 'spotlight' : '',
                 props.slamIndex === index ? 'slam' : '',
                 props.zoneWave?.includes(index) ? 'zone-wave' : '',
+                props.wrongIndex === index ? 'wrong-flash' : '',
               ]
                 .filter(Boolean)
                 .join(' ')
@@ -103,11 +105,16 @@ export function Board(props: {
                   data-spotlight={spotlight === index ? 'true' : undefined}
                   aria-label={`Row ${row + 1} column ${col + 1}${value ? `, ${value}` : ''}`}
                 >
+                  {spotlight === index && !value && (
+                    <span className="reticle" aria-hidden="true">
+                      <i /><i /><i /><i />
+                    </span>
+                  )}
                   {value ? (
                     <span
                       className="tile"
                       style={{
-                        ...(fill ? { background: fill } : {}),
+                        ...(tileVars(props.style, value) ?? (fill ? { background: fill } : {})),
                         ...(wavePos >= 0 ? { animationDelay: `${(wavePos % 9) * 32}ms` } : {}),
                       }}
                     >
