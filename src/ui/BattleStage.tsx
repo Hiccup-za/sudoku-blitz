@@ -21,7 +21,7 @@ function HeroMark() {
   )
 }
 
-function EnemyMark({ shape, role }: { shape: EnemyShape; role: StageRole }) {
+export function EnemyMark({ shape, role }: { shape: EnemyShape; role: StageRole }) {
   const boss = role === 'boss'
   const mini = role === 'miniboss'
   return (
@@ -104,10 +104,10 @@ function EnemyMark({ shape, role }: { shape: EnemyShape; role: StageRole }) {
   )
 }
 
-function Landscape({ worldId }: { worldId: WorldId }) {
+export function Landscape({ worldId }: { worldId: WorldId }) {
   if (worldId === 'meadow') {
     return (
-      <svg className="stage-land" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="stage-land" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id="meadow-sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#1b3a4a" />
@@ -115,77 +115,77 @@ function Landscape({ worldId }: { worldId: WorldId }) {
             <stop offset="1" stopColor="#FF5C8A" />
           </linearGradient>
         </defs>
-        <rect width="390" height="220" fill="url(#meadow-sky)" />
-        <circle cx="300" cy="58" r="28" fill="#FFE08A" />
-        <polygon points="0,150 70,92 140,150" fill="#00D4AA" />
-        <polygon points="90,158 180,78 270,158" fill="#00C2FF" />
-        <polygon points="220,160 310,100 390,160" fill="#FF5C8A" />
-        <polygon points="40,70 52,92 28,92" fill="#FFE08A" opacity="0.9" />
-        <polygon points="150,48 164,74 136,74" fill="#fff" opacity="0.7" />
-        <rect y="168" width="390" height="52" fill="#0d3b36" />
-        <path d="M0 176 H390" stroke="#00D4AA" strokeWidth="2" opacity="0.5" />
+        <rect width="360" height="220" fill="url(#meadow-sky)" />
+        <circle cx="248" cy="54" r="26" fill="#FFE08A" />
+        <polygon points="0,150 64,96 128,150" fill="#00D4AA" />
+        <polygon points="86,158 168,82 250,158" fill="#00C2FF" />
+        <polygon points="210,160 286,104 360,160" fill="#FF5C8A" />
+        <polygon points="78,68 90,90 66,90" fill="#FFE08A" opacity="0.9" />
+        <polygon points="156,44 170,70 142,70" fill="#fff" opacity="0.7" />
+        <rect y="168" width="360" height="52" fill="#0d3b36" />
+        <path d="M0 176 H360" stroke="#00D4AA" strokeWidth="2" opacity="0.5" />
       </svg>
     )
   }
   if (worldId === 'caverns') {
     return (
-      <svg className="stage-land" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true">
-        <rect width="390" height="220" fill="#0b1230" />
-        <polygon points="20,220 48,70 76,220" fill="#3B66FF" />
-        <polygon points="70,220 108,40 146,220" fill="#00C2FF" />
-        <polygon points="250,220 292,52 334,220" fill="#8B3DFF" />
-        <polygon points="310,220 348,88 386,220" fill="#3B66FF" />
-        <polygon points="160,0 176,48 144,48" fill="#7AE7FF" opacity="0.8" />
-        <polygon points="210,0 228,62 192,62" fill="#8B3DFF" opacity="0.75" />
-        <rect y="176" width="390" height="44" fill="#10183a" />
-        <ellipse cx="195" cy="188" rx="160" ry="16" fill="#00C2FF" opacity="0.12" />
+      <svg className="stage-land" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="360" height="220" fill="#0b1230" />
+        <polygon points="18,220 44,74 70,220" fill="#3B66FF" />
+        <polygon points="62,220 98,42 134,220" fill="#00C2FF" />
+        <polygon points="226,220 264,54 302,220" fill="#8B3DFF" />
+        <polygon points="286,220 322,90 358,220" fill="#3B66FF" />
+        <polygon points="148,0 164,48 132,48" fill="#7AE7FF" opacity="0.8" />
+        <polygon points="196,0 214,62 178,62" fill="#8B3DFF" opacity="0.75" />
+        <rect y="176" width="360" height="44" fill="#10183a" />
+        <ellipse cx="180" cy="188" rx="148" ry="16" fill="#00C2FF" opacity="0.12" />
       </svg>
     )
   }
   if (worldId === 'dunes') {
     return (
-      <svg className="stage-land" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="stage-land" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id="dune-sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#3a1030" />
             <stop offset="1" stopColor="#FF7A00" />
           </linearGradient>
         </defs>
-        <rect width="390" height="220" fill="url(#dune-sky)" />
-        <circle cx="300" cy="62" r="34" fill="#FF2E93" />
-        <circle cx="300" cy="62" r="22" fill="#FFB800" />
-        <polygon points="30,176 110,78 190,176" fill="#FFB800" />
-        <polygon points="150,180 230,96 310,180" fill="#FF7A00" />
-        <polygon points="250,70 262,150 238,150" fill="#FF2E93" />
-        <polygon points="70,86 80,150 60,150" fill="#FFE08A" />
-        <rect y="176" width="390" height="44" fill="#5a2208" />
+        <rect width="360" height="220" fill="url(#dune-sky)" />
+        <circle cx="246" cy="58" r="32" fill="#FF2E93" />
+        <circle cx="246" cy="58" r="20" fill="#FFB800" />
+        <polygon points="24,176 98,82 172,176" fill="#FFB800" />
+        <polygon points="138,180 210,98 282,180" fill="#FF7A00" />
+        <polygon points="292,72 304,150 280,150" fill="#FF2E93" />
+        <polygon points="58,88 68,150 48,150" fill="#FFE08A" />
+        <rect y="176" width="360" height="44" fill="#5a2208" />
       </svg>
     )
   }
   if (worldId === 'citadel') {
     return (
-      <svg className="stage-land" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true">
-        <rect width="390" height="220" fill="#160b2c" />
-        <path d="M40 176 V92 Q70 48 100 92 V176" fill="none" stroke="#8B3DFF" strokeWidth="10" />
-        <path d="M250 176 V80 Q290 28 330 80 V176" fill="none" stroke="#FF2E93" strokeWidth="10" />
-        <polygon points="120,176 138,54 156,176" fill="#8B3DFF" />
-        <polygon points="168,176 186,36 204,176" fill="#00C2FF" />
-        <polygon points="214,176 228,70 242,176" fill="#FF2E93" />
-        <path d="M20 40 L48 78 L36 78 L70 120" fill="none" stroke="#00C2FF" strokeWidth="2" />
-        <rect y="176" width="390" height="44" fill="#120824" />
+      <svg className="stage-land" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="360" height="220" fill="#160b2c" />
+        <path d="M36 176 V92 Q64 48 92 92 V176" fill="none" stroke="#8B3DFF" strokeWidth="10" />
+        <path d="M236 176 V80 Q274 28 312 80 V176" fill="none" stroke="#FF2E93" strokeWidth="10" />
+        <polygon points="112,176 128,54 144,176" fill="#8B3DFF" />
+        <polygon points="156,176 174,36 192,176" fill="#00C2FF" />
+        <polygon points="202,176 216,70 230,176" fill="#FF2E93" />
+        <path d="M28 40 L54 78 L42 78 L74 120" fill="none" stroke="#00C2FF" strokeWidth="2" />
+        <rect y="176" width="360" height="44" fill="#120824" />
       </svg>
     )
   }
   return (
-    <svg className="stage-land" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true">
-      <rect width="390" height="220" fill="#2a0c10" />
-      <circle cx="195" cy="118" r="54" fill="none" stroke="#FF7A00" strokeWidth="6" opacity="0.8" />
-      <circle cx="195" cy="118" r="36" fill="none" stroke="#FFB800" strokeWidth="4" />
-      <circle cx="195" cy="118" r="16" fill="#F42C3D" />
-      <polygon points="24,176 58,48 92,176" fill="#F42C3D" />
-      <polygon points="300,176 338,36 376,176" fill="#FF7A00" />
-      <polygon points="110,176 132,78 154,176" fill="#FFB800" />
-      <rect y="176" width="390" height="44" fill="#1a0708" />
+    <svg className="stage-land" viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="360" height="220" fill="#2a0c10" />
+      <circle cx="180" cy="112" r="52" fill="none" stroke="#FF7A00" strokeWidth="6" opacity="0.8" />
+      <circle cx="180" cy="112" r="34" fill="none" stroke="#FFB800" strokeWidth="4" />
+      <circle cx="180" cy="112" r="15" fill="#F42C3D" />
+      <polygon points="28,176 60,52 92,176" fill="#F42C3D" />
+      <polygon points="268,176 304,40 340,176" fill="#FF7A00" />
+      <polygon points="108,176 128,80 148,176" fill="#FFB800" />
+      <rect y="176" width="360" height="44" fill="#1a0708" />
     </svg>
   )
 }

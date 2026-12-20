@@ -1,5 +1,6 @@
 import type { AdventureRun, ShopItemId } from '../engine/adventure'
 import { SHOP, stageDef, stageRole, worldById } from '../engine/adventure'
+import { EnemyMark, Landscape } from './BattleStage'
 
 function nodeLabel(slot: number): string {
   if (slot === 5) return 'MB'
@@ -68,6 +69,27 @@ export function AdventureMap(props: {
             </button>
           )
         })}
+      </div>
+
+      <div className={`encounter-preview world-${props.run.worldId}`}>
+        <Landscape worldId={props.run.worldId} />
+        {cleared ? (
+          <div className="encounter-copy">
+            <b>WORLD CLEARED</b>
+            <span>{world.name} is yours.</span>
+          </div>
+        ) : (
+          <>
+            <div className={`encounter-foe ${role}`}>
+              <EnemyMark shape={stage.enemy.shape} role={role} />
+            </div>
+            <div className="encounter-copy">
+              <em>{role === 'boss' ? 'WORLD BOSS' : role === 'miniboss' ? 'MINI-BOSS' : `STAGE ${slot}`}</em>
+              <b>{stage.enemy.name}</b>
+              <span>{stage.enemy.maxHp} HP · −{stage.enemy.counterDamage} on miss · {stage.enemy.gold + stage.enemy.clearBonus}g</span>
+            </div>
+          </>
+        )}
       </div>
 
       {cleared ? (

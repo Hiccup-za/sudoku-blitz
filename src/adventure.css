@@ -269,7 +269,75 @@
   width: 100%;
 }
 
-.adventure-map .battle-cta { margin-top: auto; }
+.encounter-preview {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 168px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px #3a4278, 0 5px 0 #070814;
+}
+
+.encounter-foe {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  width: 108px;
+  height: 108px;
+  display: grid;
+  place-items: center;
+  color: #ffb800;
+  z-index: 1;
+}
+
+.encounter-foe .fighter-art {
+  width: 96px;
+  height: 96px;
+}
+
+.encounter-foe.miniboss .fighter-art,
+.encounter-foe.boss .fighter-art {
+  width: 108px;
+  height: 108px;
+}
+
+.world-meadow .encounter-foe { color: #ff5c8a; }
+.world-caverns .encounter-foe { color: #7ae7ff; }
+.world-dunes .encounter-foe { color: #ffb800; }
+.world-citadel .encounter-foe { color: #d7a0ff; }
+.world-core .encounter-foe { color: #ff7a00; }
+
+.encounter-copy {
+  position: absolute;
+  left: 12px;
+  right: 118px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 2px 0 #070814;
+}
+
+.encounter-copy em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffe08a;
+}
+
+.encounter-copy b {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 18px;
+  line-height: 1.05;
+}
+
+.encounter-copy span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f4f6ff;
+}
 
 .end-run { min-height: 42px; }
 
@@ -364,6 +432,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
 }
 
 .stage-particles i {
