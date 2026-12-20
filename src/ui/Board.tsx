@@ -25,6 +25,10 @@ export function Board(props: {
   highlightMatches: boolean
   armedDigit: number | null
   onSelect: (index: number) => void
+  spotlight?: number | null
+  slamIndex?: number | null
+  fever?: boolean
+  zoneWave?: number[] | null
 }) {
   const { game } = props
   const conflicts = conflictsOf(game)
@@ -36,9 +40,9 @@ export function Board(props: {
   const boxCountX = game.size / boxCols
 
   return (
-    <div className={`board-wrap ${props.style} ${game.paused ? 'is-paused' : ''}`}>
+    <div className={`board-wrap ${props.style} ${game.paused ? 'is-paused' : ''} ${props.fever ? 'fever' : ''}`}>
       <div
-        className={`board size-${game.size} ${props.style}`}
+        className={`board size-${game.size} ${props.style} ${props.fever ? 'fever' : ''}`}
         role="grid"
         aria-label="Sudoku board"
         style={{
@@ -66,6 +70,13 @@ export function Board(props: {
                   sameBox(index, selected, game.size))
               const same = Boolean(matchValue && value === matchValue)
               const glowing = game.glowUnits.some((unit) => unitContains(unit, index, game.size))
+              const spotlight = props.spotlight ?? null
+              const wavePos = props.zoneWave?.indexOf(index) ?? -1
+              const crosshair =
+                spotlight != null &&
+                (row === rowOf(spotlight, game.size) ||
+                  col === colOf(spotlight, game.size) ||
+                  sameBox(index, spotlight, game.size))
               const classes = [
                 'cell',
                 peer ? 'peer' : '',
@@ -76,6 +87,10 @@ export function Board(props: {
                 glowing ? 'glow' : '',
                 game.hintIndex === index ? 'hint-burst' : '',
                 value ? 'filled' : 'empty',
+                crosshair ? 'crosshair' : '',
+                spotlight === index ? 'spotlight' : '',
+                props.slamIndex === index ? 'slam' : '',
+                props.zoneWave?.includes(index) ? 'zone-wave' : '',
               ]
                 .filter(Boolean)
                 .join(' ')
@@ -85,10 +100,17 @@ export function Board(props: {
                   key={index}
                   className={classes}
                   onClick={() => props.onSelect(index)}
+                  data-spotlight={spotlight === index ? 'true' : undefined}
                   aria-label={`Row ${row + 1} column ${col + 1}${value ? `, ${value}` : ''}`}
                 >
                   {value ? (
-                    <span className="tile" style={fill ? { background: fill } : undefined}>
+                    <span
+                      className="tile"
+                      style={{
+                        ...(fill ? { background: fill } : {}),
+                        ...(wavePos >= 0 ? { animationDelay: `${(wavePos % 9) * 32}ms` } : {}),
+                      }}
+                    >
                       {value}
                       {!game.givens[index] && props.style === 'color' && <i className="user-pip" />}
                     </span>

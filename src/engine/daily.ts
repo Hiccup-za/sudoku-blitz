@@ -29,7 +29,7 @@ export function dailyDifficulty(dateKey: string): Difficulty {
 }
 
 export function dailySeed(dateKey: string): number {
-  return hashString(`ninefold-daily-v1:${dateKey}`)
+  return hashString(`sudoku-blitz-classic-daily-v1:${dateKey}`)
 }
 
 export function generateDailyPuzzle(dateKey: string): Puzzle {

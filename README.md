@@ -1,14 +1,13 @@
-# Sudoku
+# Sudoku Blitz
 
-A mobile-only Sudoku game with colour-coded tiles, daily challenges, and a logical puzzle engine.
+A mobile-only Sudoku game built around Spotlight Lock-On Blitz: the board highlights the next immediately deducible cell, and one tap on the colour pad places the digit.
 
 ## Features
 
-- Unique-solution 9×9 puzzles graded by human solving techniques: Easy, Medium, Hard, Ultra Hard
-- Optional 4×4 and 6×6 shorter puzzles
-- Colour Tiles and Classic Black & White styles on a warm stone canvas
-- Deterministic daily challenges (`YYYY-MM-DD`) with month crowns, trophies, and a full-year tracker
-- Auto-saved games in `localStorage`
+- 90-second Blitz sprints with score, streak multiplier, Fever, and cascading boards
+- Deterministic Daily Blitz (`YYYY-MM-DD`) with month crowns, trophies, and a 2026 year archive
+- Classic untimed 9×9 plus optional 4×4 and 6×6 puzzles
+- Unique-solution generator and logical grader in `src/engine`
 
 ## Scripts
 
@@ -18,7 +17,3 @@ npm run dev
 npm test
 npm run build
 ```
-
-## Engine
-
-The puzzle engine lives in `src/engine` and has no UI coupling. 9×9 generation uses a seeded PRNG, a backtracking uniqueness check that stops at two solutions, and a technique grader (singles → pairs/locked candidates → triples/X-Wing → swordfish/wings/coloring/branching). Daily puzzles are keyed by `YYYY-MM-DD`.

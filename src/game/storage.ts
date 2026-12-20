@@ -17,8 +17,28 @@ export const memoryStore = (): KeyValueStore => {
   }
 }
 
+const LEGACY_KEYS: Record<string, string> = {
+  'sudoku-blitz.games.v1': 'ninefold.games.v1',
+  'sudoku-blitz.daily.v1': 'ninefold.daily.v1',
+  'sudoku-blitz.lastGame': 'ninefold.lastGame',
+  'sudoku-blitz.style': 'ninefold.style',
+  'sudoku-blitz.sound': 'ninefold.sound',
+  'sudoku-blitz.prefs.v1': 'ninefold.prefs.v1',
+  'sudoku-blitz.stats.v1': 'ninefold.stats.v1',
+}
+
+function migrateLegacyKeys(store: Storage): void {
+  for (const [next, prev] of Object.entries(LEGACY_KEYS)) {
+    if (store.getItem(next) == null) {
+      const value = store.getItem(prev)
+      if (value != null) store.setItem(next, value)
+    }
+  }
+}
+
 export function browserStore(): KeyValueStore {
   if (typeof localStorage === 'undefined') return memoryStore()
+  migrateLegacyKeys(localStorage)
   return localStorage
 }
 
@@ -37,11 +57,11 @@ export function writeJson(store: KeyValueStore, key: string, value: unknown): vo
 }
 
 export const STORAGE_KEYS = {
-  games: 'ninefold.games.v1',
-  daily: 'ninefold.daily.v1',
-  lastGame: 'ninefold.lastGame',
-  style: 'ninefold.style',
-  sound: 'ninefold.sound',
-  prefs: 'ninefold.prefs.v1',
-  stats: 'ninefold.stats.v1',
+  games: 'sudoku-blitz.games.v1',
+  daily: 'sudoku-blitz.daily.v1',
+  lastGame: 'sudoku-blitz.lastGame',
+  style: 'sudoku-blitz.style',
+  sound: 'sudoku-blitz.sound',
+  prefs: 'sudoku-blitz.prefs.v1',
+  stats: 'sudoku-blitz.stats.v1',
 } as const

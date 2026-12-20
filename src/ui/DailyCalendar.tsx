@@ -39,6 +39,8 @@ export function DailyCalendar(props: {
   onMonth: (month: number) => void
   onSelect: (dateKey: string) => void
   onPlay: (dateKey: string, redeal: boolean) => void
+  dayKind?: string
+  onHome?: () => void
 }) {
   const firstDow = new Date(props.year, props.month - 1, 1).getDay()
   const keys = monthDateKeys(props.year, props.month)
@@ -58,6 +60,9 @@ export function DailyCalendar(props: {
   return (
     <div className={`daily-screen ${props.mode === 'year' ? 'year-mode' : 'month-mode'}`}>
       <header className="daily-top">
+        {props.onHome && (
+          <button className="daily-home-inline" onClick={props.onHome}>Home</button>
+        )}
         {props.mode === 'month' ? (
           <div className="month-nav">
             <button
@@ -162,7 +167,7 @@ export function DailyCalendar(props: {
                 {selectedStatus === 'completed'
                   ? 'SOLVED'
                   : selectedPlayable
-                    ? DIFFICULTY_LABEL[selectedDiff]
+                    ? (props.dayKind ?? DIFFICULTY_LABEL[selectedDiff])
                     : 'LOCKED'}
               </small>
             </div>

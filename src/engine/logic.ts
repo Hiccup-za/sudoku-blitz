@@ -490,7 +490,7 @@ function applySimpleColoring(board: LogicBoard): boolean {
   return progressed
 }
 
-function applyTechnique(board: LogicBoard, name: TechniqueName): boolean {
+export function applyTechnique(board: LogicBoard, name: TechniqueName): boolean {
   switch (name) {
     case 'naked-single':
       return applyNakedSingles(board)
@@ -526,6 +526,32 @@ export interface LogicSolveResult {
   grid: Grid
   techniques: TechniqueName[]
   invalid: boolean
+}
+
+const ELIMINATION_TECHNIQUES: TechniqueName[] = [
+  'locked-candidates',
+  'naked-pair',
+  'hidden-pair',
+  'naked-triple',
+  'hidden-triple',
+  'x-wing',
+  'swordfish',
+  'xy-wing',
+  'xyz-wing',
+  'simple-coloring',
+]
+
+export function eliminateUntilStable(board: LogicBoard, allowed: TechniqueName[]): void {
+  let progressed = true
+  let guard = 0
+  while (progressed && !board.invalid && guard < 400) {
+    progressed = false
+    guard++
+    for (const name of allowed) {
+      if (!ELIMINATION_TECHNIQUES.includes(name)) continue
+      if (applyTechnique(board, name)) progressed = true
+    }
+  }
 }
 
 export function solveWithTechniques(
