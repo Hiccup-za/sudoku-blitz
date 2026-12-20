@@ -1159,8 +1159,8 @@ button { cursor: pointer; border: 0; background: none; color: inherit; }
 .summary-screen {
   align-items: center;
   justify-content: center;
-  padding: 24px 22px 28px;
-  gap: 12px;
+  padding: 18px 22px 20px;
+  gap: 10px;
   text-align: center;
 }
 
@@ -1262,6 +1262,7 @@ button { cursor: pointer; border: 0; background: none; color: inherit; }
 
 .play-blitz,
 .casual-blitz,
+.adventure-btn,
 .daily-blitz,
 .classic-link {
   width: min(100%, 292px);
