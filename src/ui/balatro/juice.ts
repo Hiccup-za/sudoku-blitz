@@ -32,10 +32,10 @@ export function heatBand(multiplier: number): 1 | 2 | 3 | 4 {
 }
 
 export const HEAT_PALETTES: Record<1 | 2 | 3 | 4, [string, string, string]> = {
-  1: ['#1b2830', '#16324a', '#0e1c28'],
-  2: ['#24183a', '#3a1d62', '#160f28'],
-  3: ['#3a1418', '#6a1c22', '#220c10'],
-  4: ['#4a220c', '#8a3a10', '#3a1408'],
+  1: ['#15204c', '#2f62c8', '#10183c'],
+  2: ['#2a1860', '#7c3aed', '#1a1040'],
+  3: ['#421228', '#f43f5e', '#280a18'],
+  4: ['#4a2a08', '#ffc233', '#321806'],
 }
 
 export function swirlAmount(multiplier: number): number {

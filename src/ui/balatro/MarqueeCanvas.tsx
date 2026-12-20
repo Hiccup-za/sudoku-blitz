@@ -20,8 +20,7 @@ uniform vec4 u_score;
 uniform vec4 u_mult;
 
 vec3 paint(vec2 screen) {
-  float pixel = max(2.0, length(u_res) / 220.0);
-  vec2 uv = (floor(screen / pixel) * pixel - 0.5 * u_res) / length(u_res);
+  vec2 uv = (screen - 0.5 * u_res) / length(u_res);
   float uv_len = length(uv);
   float speed = u_time * 0.18 + 12.2;
   float angle = atan(uv.y, uv.x) + speed - 8.0 * (u_spin * uv_len + (1.0 - u_spin));
@@ -34,7 +33,7 @@ vec3 paint(vec2 screen) {
     uv += 0.5 * vec2(cos(5.1123314 + 0.353 * uv2.y + speed * 0.131121), sin(uv2.x - 0.113 * speed));
     uv -= cos(uv.x + uv.y) - sin(uv.x * 0.711 - uv.y);
   }
-  float contrast = 1.15 + 0.45 * u_spin;
+  float contrast = 0.92 + 0.32 * u_spin;
   float paint_res = min(2.0, max(0.0, length(uv) * 0.035 * contrast));
   float c1p = max(0.0, 1.0 - contrast * abs(1.0 - paint_res));
   float c2p = max(0.0, 1.0 - contrast * abs(paint_res));
@@ -42,39 +41,9 @@ vec3 paint(vec2 screen) {
   return u_c1 * c1p + u_c2 * c2p + u_c3 * c3p;
 }
 
-vec4 flame(vec2 screen, vec4 box, vec3 body, vec3 tip, float id) {
-  if (u_flame < 0.08) return vec4(0.0);
-  vec2 local = (screen - box.xy) / max(box.zw, vec2(1.0));
-  if (local.x < -0.28 || local.x > 1.28 || local.y < -1.35 || local.y > 1.12) return vec4(0.0);
-  float pixel = 1.0 / 42.0;
-  vec2 uv = floor(local / pixel) * pixel - vec2(0.5, 0.15);
-  vec2 sv = uv * (7.2 + 2.4 / (2.0 + 2.0 * u_flame)) + vec2(0.0, u_time * u_scroll + id * 1.7);
-  vec2 sv2 = vec2(0.0);
-  for (int i = 0; i < 5; i++) {
-    sv2 += sv + 0.05 * sv2.yx + 0.3 * (cos(length(sv) * 0.411) + 0.3344 * sin(length(sv)));
-    sv += 0.5 * vec2(
-      cos(cos(sv2.y) + u_time * 0.08) * sin(3.22 + sv2.x - u_time * 0.15),
-      sin(-sv2.x * 1.21 + 0.11 * u_time) * cos(sv2.y * 0.91 - 0.13 * u_time)
-    );
-  }
-  float smoke = length(sv) * 0.18;
-  smoke += max(0.0, 1.15 - u_flame) * max(0.0, 1.6 * (local.y - 0.15));
-  if (abs(local.x - 0.5) > 0.46) smoke += 8.0 * (abs(local.x - 0.5) - 0.46);
-  if (smoke > 1.0) return vec4(0.0);
-  vec3 col = body;
-  if (local.y < 0.28) col = mix(tip, body, local.y / 0.28);
-  float alpha = clamp((1.0 - smoke) * min(1.0, u_flame), 0.0, 0.92);
-  return vec4(col, alpha);
-}
-
 void main() {
   vec2 screen = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
-  vec3 col = paint(screen);
-  vec4 chips = flame(screen, u_score, vec3(0.0, 0.616, 1.0), vec3(0.361, 0.824, 0.361), 1.0);
-  vec4 mult = flame(screen, u_mult, vec3(0.996, 0.373, 0.333), vec3(1.0, 0.620, 0.102), 2.4);
-  col = mix(col, chips.rgb, chips.a);
-  col = mix(col, mult.rgb, mult.a);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(paint(screen), 1.0);
 }
 `
 
@@ -93,37 +62,38 @@ float tongueMask(float x, float center, float sway, float halfWidth) {
 
 vec4 flame(vec2 screen, vec4 box, vec3 body, vec3 tip, float id) {
   if (u_flame < 0.08) return vec4(0.0);
-  float pix = 3.0;
-  vec2 sp = floor(screen / pix) * pix + vec2(pix * 0.5);
-  vec2 local = (sp - box.xy) / max(box.zw, vec2(1.0));
-  float rise = 0.62 + min(u_flame, 3.0) * 0.18;
-  if (local.x < -0.16 || local.x > 1.16 || local.y < -rise || local.y > 0.86) return vec4(0.0);
-  float climb = (0.86 - local.y) / (0.86 + rise);
+  vec2 local = (screen - box.xy) / max(box.zw, vec2(1.0));
+  float rise = 0.74 + min(u_flame, 3.0) * 0.12;
+  if (local.x < -0.2 || local.x > 1.2 || local.y < -rise || local.y > 0.82) return vec4(0.0);
+  float climb = (0.82 - local.y) / (0.82 + rise);
   float t = u_time * u_scroll + id * 2.3;
-  float swayA = sin(t * 1.8 + climb * 5.4) * 0.055 * climb;
-  float swayB = sin(t * 2.2 + 1.6 + climb * 4.6) * 0.05 * climb;
-  float swayC = sin(t * 1.4 + 3.2 + climb * 6.2) * 0.045 * climb;
-  float taper = 1.0 - climb * 0.7;
+  float swayA = sin(t * 1.8 + climb * 5.4) * 0.06 * climb;
+  float swayB = sin(t * 2.2 + 1.6 + climb * 4.6) * 0.055 * climb;
+  float swayC = sin(t * 1.4 + 3.2 + climb * 6.2) * 0.05 * climb;
+  float taper = 1.0 - climb * 0.72;
   float mask = tongueMask(local.x, 0.28, swayA, 0.2 * taper);
   mask = max(mask, tongueMask(local.x, 0.5, swayB, 0.24 * taper));
   mask = max(mask, tongueMask(local.x, 0.72, swayC, 0.18 * taper));
-  if (climb < 0.48) mask = max(mask, 0.48 - abs(local.x - 0.5) * 0.92);
-  mask += sin(local.x * 22.0 + t * 2.2 + climb * 8.0) * 0.03;
-  if (mask < 0.0) return vec4(0.0);
-  float fade = smoothstep(1.0, 0.7, climb);
-  float alpha = clamp(mask * 9.0, 0.0, 1.0) * fade;
-  if (alpha < 0.05) return vec4(0.0);
-  vec3 col = mix(body, tip, smoothstep(0.62, 0.9, climb));
-  float core = 1.0 - smoothstep(0.28, 0.52, climb);
-  col = mix(col, vec3(1.0, 0.957, 0.722), core * 0.7);
-  col = mix(col, vec3(1.0), core * core * 0.55);
+  if (climb < 0.46) mask = max(mask, 0.46 - abs(local.x - 0.5) * 0.9);
+  mask += sin(local.x * 14.0 + t * 2.0 + climb * 7.0) * 0.025;
+  float edge = smoothstep(-0.04, 0.1, mask);
+  float glow = smoothstep(-0.16, 0.06, mask);
+  if (glow <= 0.0) return vec4(0.0);
+  float fade = smoothstep(1.0, 0.58, climb);
+  float topFade = smoothstep(0.17, 0.30, screen.y / max(u_res.y, 1.0));
+  float alpha = max(edge, glow * 0.5) * fade * topFade * clamp(0.7 + u_flame * 0.12, 0.0, 0.98);
+  if (alpha < 0.02) return vec4(0.0);
+  vec3 col = mix(body, tip, smoothstep(0.38, 0.86, climb));
+  float core = 1.0 - smoothstep(0.16, 0.46, climb);
+  col = mix(col, vec3(1.0), core * 0.28);
+  col = mix(col, tip, (1.0 - edge) * 0.35);
   return vec4(col, alpha);
 }
 
 void main() {
   vec2 screen = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
-  vec4 chips = flame(screen, u_score, vec3(0.0, 0.616, 1.0), vec3(0.361, 0.824, 0.361), 1.0);
-  vec4 mult = flame(screen, u_mult, vec3(0.996, 0.373, 0.333), vec3(1.0, 0.620, 0.102), 2.4);
+  vec4 chips = flame(screen, u_score, vec3(0.07, 0.72, 1.0), vec3(0.45, 1.0, 0.82), 1.0);
+  vec4 mult = flame(screen, u_mult, vec3(1.0, 0.23, 0.42), vec3(1.0, 0.83, 0.23), 2.4);
   vec4 outc = chips.a > mult.a ? chips : mult;
   gl_FragColor = outc;
 }
@@ -171,25 +141,30 @@ function drawFallback(
   score: [number, number, number, number],
   mult: [number, number, number, number],
 ) {
-  const cell = 4
-  for (let y = 0; y < height; y += cell) {
-    for (let x = 0; x < width; x += cell) {
-      const nx = x / width
-      const ny = y / height
-      const warp =
-        Math.sin(nx * 9 + time * 0.7 + Math.sin(ny * 7 - time * 0.4)) +
-        Math.cos(ny * 8 - time * 0.5 + Math.cos(nx * 6 + time * 0.3))
-      const pick = warp > 0.45 ? colors[1] : warp < -0.35 ? colors[2] : colors[0]
-      ctx.fillStyle = pick
-      ctx.fillRect(x, y, cell, cell)
-    }
+  const gradient = ctx.createLinearGradient(0, 0, width, height)
+  gradient.addColorStop(0, colors[0])
+  gradient.addColorStop(0.5, colors[1])
+  gradient.addColorStop(1, colors[2])
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, width, height)
+  for (let i = 0; i < 5; i++) {
+    const cx = width * (0.18 + 0.16 * i) + Math.sin(time * 0.6 + i) * width * 0.08
+    const cy = height * (0.38 + 0.12 * Math.cos(time * 0.5 + i * 1.3))
+    const radius = width * (0.3 + 0.04 * i)
+    const blob = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius)
+    blob.addColorStop(0, colors[i % 3])
+    blob.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.globalAlpha = 0.42
+    ctx.fillStyle = blob
+    ctx.fillRect(0, 0, width, height)
   }
+  ctx.globalAlpha = 1
   if (flame < 0.08) return
-  paintPixelFlame(ctx, score, time, flame, '#009DFF', '#5CD25C')
-  paintPixelFlame(ctx, mult, time, flame, '#FE5F55', '#FF9E1A')
+  paintSmoothFlame(ctx, score, time, flame, '#12B8FF', '#73FFD1')
+  paintSmoothFlame(ctx, mult, time, flame, '#FF3B6B', '#FFD43B')
 }
 
-function paintPixelFlame(
+function paintSmoothFlame(
   ctx: CanvasRenderingContext2D,
   box: [number, number, number, number],
   time: number,
@@ -198,41 +173,34 @@ function paintPixelFlame(
   tip: string,
 ) {
   const [x, y, w, h] = box
-  const cell = 3
-  const rise = h * (0.62 + Math.min(intensity, 3) * 0.18)
-  const bottom = y + h * 0.86
-  const top = y - rise
-  const tongues = [
-    { cx: 0.28, width: 0.2, phase: 0.2 },
-    { cx: 0.5, width: 0.24, phase: 1.7 },
-    { cx: 0.72, width: 0.18, phase: 3.1 },
-  ]
-  for (let py = bottom; py > top; py -= cell) {
-    const climb = (bottom - py) / Math.max(1, bottom - top)
-    const fade = climb > 0.68 ? Math.max(0, (1 - climb) / 0.32) : 1
-    if (fade <= 0.05) continue
-    for (let px = x - w * 0.14; px < x + w * 1.14; px += cell) {
-      const lx = (px + cell * 0.5 - x) / w
-      let inside = climb < 0.42 && Math.abs(lx - 0.5) < 0.46
-      for (const tongue of tongues) {
-        const sway = Math.sin(time * (2.1 + intensity * 0.2) + tongue.phase + climb * 5.2) * 0.05 * climb
-        const half = tongue.width * (1 - climb * 0.7)
-        if (Math.abs(lx - tongue.cx - sway) < half) inside = true
-      }
-      if (!inside) continue
-      let color = climb > 0.72 ? tip : body
-      if (climb < 0.46) color = climb < 0.34 ? '#FFF4B8' : body
-      if (climb < 0.22) color = '#FFFFFF'
-      ctx.globalAlpha = 0.94 * fade
-      ctx.fillStyle = color
-      ctx.fillRect(px, py - cell, cell, cell)
-    }
-  }
-  ctx.globalAlpha = 1
+  const rise = h * (0.74 + Math.min(intensity, 3) * 0.12)
+  const base = y + h * 0.78
+  const fadeTop = ctx.canvas.height * 0.28
+  ctx.save()
+  ctx.shadowColor = body
+  ctx.shadowBlur = 18
+  ;[0.28, 0.5, 0.72].forEach((cx, index) => {
+    const sway = Math.sin(time * 2.2 + index * 1.7) * w * 0.04
+    const flameHeight = rise * (0.78 + 0.22 * Math.sin(time * 2.8 + index))
+    const tipY = Math.max(fadeTop, y - flameHeight)
+    const left = x + w * cx + sway
+    const gradient = ctx.createLinearGradient(0, base, 0, tipY)
+    gradient.addColorStop(0, body)
+    gradient.addColorStop(1, tip)
+    ctx.globalAlpha = 0.88
+    ctx.fillStyle = gradient
+    ctx.beginPath()
+    ctx.moveTo(left - w * 0.16, base)
+    ctx.quadraticCurveTo(left - w * 0.1, y - flameHeight * 0.35, left, tipY)
+    ctx.quadraticCurveTo(left + w * 0.1, y - flameHeight * 0.35, left + w * 0.16, base)
+    ctx.closePath()
+    ctx.fill()
+  })
+  ctx.restore()
 }
 
 function setupGl(canvas: HTMLCanvasElement, frag: string, alpha: boolean) {
-  const gl = canvas.getContext('webgl', { alpha, antialias: false, premultipliedAlpha: false })
+  const gl = canvas.getContext('webgl', { alpha, antialias: true, premultipliedAlpha: false })
   if (!gl) return null
   const vs = compile(gl, gl.VERTEX_SHADER, VERT)
   const fs = compile(gl, gl.FRAGMENT_SHADER, frag)
@@ -290,7 +258,7 @@ export function MarqueeCanvas(props: { multiplier: number; flames: boolean }) {
       const rect = canvas.getBoundingClientRect()
       const width = Math.max(rect.width, host?.width ?? 0)
       const height = Math.max(rect.height, host?.height ?? 0)
-      const dpr = propsRef.current.flames ? 1 : 0.6
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
       canvas.width = Math.max(1, Math.floor(width * dpr))
       canvas.height = Math.max(1, Math.floor(height * dpr))
     }
@@ -379,8 +347,8 @@ export function MarqueeCanvas(props: { multiplier: number; flames: boolean }) {
         } else if (flame2d) {
           flame2d.clearRect(0, 0, flameCanvas.width, flameCanvas.height)
           if (flame >= 0.08) {
-            paintPixelFlame(flame2d, fScore, time, flame, '#009DFF', '#5CD25C')
-            paintPixelFlame(flame2d, fMult, time, flame, '#FE5F55', '#FF9E1A')
+            paintSmoothFlame(flame2d, fScore, time, flame, '#12B8FF', '#73FFD1')
+            paintSmoothFlame(flame2d, fMult, time, flame, '#FF3B6B', '#FFD43B')
           }
         }
       } else if (flame2d && flameCanvas) {

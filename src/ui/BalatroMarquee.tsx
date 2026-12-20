@@ -52,9 +52,8 @@ export function BalatroMarquee(props: {
   const scoreText = props.score.toLocaleString()
 
   return (
-    <div className={`balatro-marquee ${props.timed ? '' : 'casual'}`}>
+    <div className={`balatro-marquee ${props.timed ? '' : 'casual'} ${props.multiplier >= 8 ? 'overdrive' : ''}`}>
       <MarqueeCanvas multiplier={props.multiplier} flames={false} />
-      <div className="marquee-scan" aria-hidden="true" />
       <div className="marquee-utility">
         <span className="marquee-mode">{props.modeLabel}</span>
         <div className={`marquee-clock ${props.clockLow ? 'low' : ''}`}>
@@ -88,7 +87,17 @@ export function BalatroMarquee(props: {
           </div>
           <GainPop amount={props.gained} token={props.scoreJuice} tone="chips" />
         </div>
-        <span className="balatro-x" aria-hidden="true">X</span>
+        <span className="balatro-x" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M8.2 6.4 16 14.2l7.8-7.8 3.6 3.6L19.6 16l7.8 7.8-3.6 3.6L16 17.8l-7.8 7.8-3.6-3.6L12.4 16 4.6 8.2z"
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
         <div
           className="balatro-box mult"
           style={{ transform: `scale(${multPose.scale}) rotate(${multPose.rot}rad)` }}
@@ -123,7 +132,6 @@ export function ClassicMarquee(props: {
   return (
     <div className="balatro-marquee classic-marquee">
       <MarqueeCanvas multiplier={1} flames={false} />
-      <div className="marquee-scan" aria-hidden="true" />
       <div className="marquee-utility">
         <button className="marquee-mode" onClick={props.onHome}>CLASSIC</button>
         <span className="classic-diff">{props.difficulty}</span>
