@@ -53,7 +53,8 @@ export function playBlitzHit(enabled: boolean, streak: number, fever: boolean): 
   const context = audio()
   if (!context) return
   thock(context, fever)
-  const freq = LADDER[Math.min(LADDER.length - 1, Math.max(0, streak - 1))]
+  const pitch = 1 + 0.016 * Math.max(0, streak - 1)
+  const freq = LADDER[Math.min(LADDER.length - 1, Math.max(0, streak - 1))] * pitch
   tone(context, freq, fever ? 0.18 : 0.12, fever ? 0.055 : 0.042, 'triangle')
   tone(context, freq * 2, 0.09, 0.018, 'sine', 0.012)
   if (fever) tone(context, 62, 0.16, 0.07, 'sine')

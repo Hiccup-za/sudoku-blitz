@@ -33,15 +33,15 @@ import {
 import { loadStats, recordSolve, statsKey, type StatsMap } from './game/stats'
 import { browserStore } from './game/storage'
 import { Board } from './ui/Board'
-import { Dock, type DockId } from './ui/Dock'
-import { CrownIcon, EraseIcon, PauseIcon, UndoIcon } from './ui/icons'
+import { ClassicMarquee } from './ui/BalatroMarquee'
+import { CrownIcon } from './ui/icons'
 import { NewGameSheet } from './ui/NewGameSheet'
 import { NumPad } from './ui/NumPad'
 import { StyleSheet } from './ui/StyleSheet'
 
 type Sheet = 'play' | 'themes' | null
 
-export function ClassicMode(props: { onHome: () => void; onDaily: () => void }) {
+export function ClassicMode(props: { onHome: () => void }) {
   const store = useMemo(() => browserStore(), [])
   const booted = useRef(false)
   const wasCompleted = useRef(Boolean(loadLastGame(store)?.completed))
@@ -139,8 +139,6 @@ export function ClassicMode(props: { onHome: () => void; onDaily: () => void }) 
     setGame(selectCell(game, index))
   }
 
-  const dockActive: DockId | null = sheet === 'play' ? 'play' : sheet === 'themes' ? 'themes' : 'play'
-
   return (
     <>
       <ClassicPlay
@@ -150,24 +148,14 @@ export function ClassicMode(props: { onHome: () => void; onDaily: () => void }) 
         prefs={prefs}
         armedDigit={armedDigit}
         newBest={newBest}
+        notesOn={Boolean(game?.notesMode)}
+        hintGlow={hintGlow}
         onChange={setGame}
         onSelect={handleSelect}
         onDigit={handleDigit}
         onNewGame={() => setSheet('play')}
         onHome={props.onHome}
-        onRestart={() => {
-          if (!game) return
-          if (game.kind === 'mini') startMini(game.size as MiniSize, true)
-          else void startFree(game.difficulty, true)
-        }}
-      />
-      <Dock
-        notesOn={Boolean(game?.notesMode)}
-        hintGlow={hintGlow}
-        active={dockActive}
-        onDaily={props.onDaily}
         onNotes={() => game && setGame(toggleNotesMode(game))}
-        onPlay={() => setSheet((current) => (current === 'play' ? null : 'play'))}
         onHint={() => {
           if (!game || game.completed) return
           setHintGlow(true)
@@ -176,6 +164,11 @@ export function ClassicMode(props: { onHome: () => void; onDaily: () => void }) 
           playTone(prefs.sound, 'hint')
         }}
         onThemes={() => setSheet((current) => (current === 'themes' ? null : 'themes'))}
+        onRestart={() => {
+          if (!game) return
+          if (game.kind === 'mini') startMini(game.size as MiniSize, true)
+          else void startFree(game.difficulty, true)
+        }}
       />
       {sheet === 'play' && (
         <NewGameSheet
@@ -213,39 +206,44 @@ function ClassicPlay(props: {
   prefs: GameplayPrefs
   armedDigit: number | null
   newBest: boolean
+  notesOn: boolean
+  hintGlow: boolean
   onChange: (game: GameState) => void
   onSelect: (index: number) => void
   onDigit: (digit: number) => void
   onNewGame: () => void
   onHome: () => void
+  onNotes: () => void
+  onHint: () => void
+  onThemes: () => void
   onRestart: () => void
 }) {
   const game = props.game
   if (props.loading || !game) return <div className="loading">Composing a unique puzzle…</div>
-  const title = game.kind === 'mini' ? `${game.size}×${game.size}` : DIFFICULTY_LABEL[game.difficulty]
+  const title = game.kind === 'mini' ? `${game.size}X${game.size}` : DIFFICULTY_LABEL[game.difficulty].toUpperCase()
   const progress = fillProgress(game)
+  const filled = game.values.filter((value) => value > 0).length
   return (
-    <div className={`play-screen ${props.style}`}>
-      <div className="play-meta">
-        <button className="mode-pill" onClick={props.onHome}>{title}</button>
-        <div className="timer">{props.prefs.showTimer ? formatTime(game.elapsedMs) : ''}</div>
-        <div className="hud-actions">
-          <button className="hud-btn" onClick={() => props.onChange(undo(game))} disabled={!game.history.length} aria-label="Undo">
-            <UndoIcon />
-          </button>
-          <button className="hud-btn" onClick={() => props.onChange(eraseCell(game))} aria-label="Erase">
-            <EraseIcon />
-          </button>
-          <button className="hud-btn" onClick={() => props.onChange(setPaused(game, !game.paused))} aria-label="Pause">
-            <PauseIcon />
-          </button>
-        </div>
-      </div>
+    <div className={`play-screen classic-play ${props.style}`}>
+      <ClassicMarquee
+        difficulty={title}
+        timer={props.prefs.showTimer ? formatTime(game.elapsedMs) : 'CLASSIC'}
+        filled={filled}
+        total={game.size * game.size}
+        notesOn={props.notesOn}
+        hintGlow={props.hintGlow}
+        canUndo={game.history.length > 0}
+        onHome={props.onHome}
+        onUndo={() => props.onChange(undo(game))}
+        onErase={() => props.onChange(eraseCell(game))}
+        onNotes={props.onNotes}
+        onPause={() => props.onChange(setPaused(game, !game.paused))}
+        onHint={props.onHint}
+        onNewGame={props.onNewGame}
+        onThemes={props.onThemes}
+      />
       <Board game={game} style={props.style} highlightMatches={props.prefs.highlightMatches} armedDigit={props.armedDigit} onSelect={props.onSelect} />
-      <div className="pad-well">
-        <div className="pad-rule" />
-        <NumPad size={game.size} values={game.values} style={props.style} armedDigit={props.armedDigit} onDigit={props.onDigit} />
-      </div>
+      <NumPad size={game.size} values={game.values} style={props.style} armedDigit={props.armedDigit} onDigit={props.onDigit} />
       {game.paused && (
         <div className="modal-backdrop">
           <div className="pause-card">

@@ -5,7 +5,6 @@ export function HomeScreen(props: {
   crowns: number
   onBlitz: () => void
   onCasual: () => void
-  onAdventure: () => void
   onDaily: () => void
   onClassic: () => void
 }) {
@@ -34,13 +33,6 @@ export function HomeScreen(props: {
       </button>
       <button className="casual-blitz" onClick={props.onCasual}>
         CASUAL BLITZ
-      </button>
-      <button className="adventure-btn" onClick={props.onAdventure}>
-        <svg className="adventure-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="currentColor" d="M12 2.4 14.2 8H20l-4.4 3.4L17.4 18 12 14.6 6.6 18l1.8-6.6L4 8h5.8L12 2.4Z" />
-          <path fill="#FFE08A" d="M11.2 13.2h1.6v7.2h-1.6z" />
-        </svg>
-        ADVENTURE
       </button>
       <button className="daily-blitz" onClick={props.onDaily}>
         <CrownIcon className="crown-mark" />

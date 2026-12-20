@@ -23,8 +23,8 @@ import {
   playZoneClear,
 } from '../game/blitzSound'
 import { ArcadeFX, type ArcadeBurst, type ArcadeCallout } from './ArcadeFX'
+import { BalatroMarquee } from './BalatroMarquee'
 import { Board } from './Board'
-import { PauseIcon } from './icons'
 import { NumPad } from './NumPad'
 import { TILE_COLORS } from './tiles'
 
@@ -40,19 +40,6 @@ function heatClass(multiplier: number): string {
   if (multiplier >= 5) return 'heat-3'
   if (multiplier >= 3) return 'heat-2'
   return 'heat-1'
-}
-
-function SoundIcon({ on }: { on: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="currentColor" d="M4 9.2h3.1L12 5.4v13.2L7.1 14.8H4V9.2Z" />
-      {on ? (
-        <path fill="currentColor" d="M15.1 8.2a4.4 4.4 0 0 1 0 7.6l-1-1.5a2.6 2.6 0 0 0 0-4.6l1-1.5Zm2.3-2.3a7.2 7.2 0 0 1 0 12.2l-1-1.5a5.4 5.4 0 0 0 0-9.2l1-1.5Z" />
-      ) : (
-        <path fill="currentColor" d="m15.2 9.1 1.3-1.3 1.4 1.4 1.4-1.4 1.3 1.3-1.4 1.4 1.4 1.4-1.3 1.3-1.4-1.4-1.4 1.4-1.3-1.3 1.4-1.4-1.4-1.4Z" />
-      )}
-    </svg>
-  )
 }
 
 export function BlitzPlay(props: {
@@ -77,10 +64,12 @@ export function BlitzPlay(props: {
   const [shake, setShake] = useState(false)
   const [zoneWave, setZoneWave] = useState<number[] | null>(null)
   const [thump, setThump] = useState(false)
-  const [scorePop, setScorePop] = useState(false)
+  const [scoreJuice, setScoreJuice] = useState(0)
+  const [multJuice, setMultJuice] = useState(0)
+  const [multAmount, setMultAmount] = useState(0.4)
+  const [gained, setGained] = useState(0)
   const [bursts, setBursts] = useState<ArcadeBurst[]>([])
   const [callouts, setCallouts] = useState<ArcadeCallout[]>([])
-  const [displayScore, setDisplayScore] = useState(0)
   const fxId = useRef(1)
   const boardRef = useRef<HTMLDivElement>(null)
   const playRef = useRef<HTMLDivElement>(null)
@@ -159,18 +148,6 @@ export function BlitzPlay(props: {
     }
   }, [game, spotlight])
 
-  useEffect(() => {
-    if (displayScore === score.score) return
-    const id = window.setInterval(() => {
-      setDisplayScore((current) => {
-        const delta = score.score - current
-        if (Math.abs(delta) < 8) return score.score
-        return current + Math.ceil(delta * 0.28)
-      })
-    }, 30)
-    return () => window.clearInterval(id)
-  }, [score.score, displayScore])
-
   function cellPoint(index: number): { x: number; y: number } {
     const cell = boardRef.current?.querySelectorAll('.cell')[index]
     const host = playRef.current?.getBoundingClientRect()
@@ -213,6 +190,12 @@ export function BlitzPlay(props: {
     const result = applyCorrectHit(currentScore, elapsed, values, index, { timed })
     scoreRef.current = result.state
     setScore(result.state)
+    setGained(result.gained)
+    setScoreJuice((value) => value + 1)
+    if (result.state.multiplier !== currentScore.multiplier || result.zones) {
+      setMultAmount(0.6)
+      setMultJuice((value) => value + 1)
+    }
     const nextHeat = props.mode === 'daily' ? 0 : blitzHeat(result.state.boardsCleared, result.state.streak, result.state.cellsCleared)
     const nextTarget = pickSpotlight(values, currentGame.solution, nextHeat)
     const nextGame = { ...currentGame, values, selected: nextTarget?.index ?? index }
@@ -255,10 +238,6 @@ export function BlitzPlay(props: {
     })
     playBlitzHit(props.sound, result.state.streak, result.state.fever)
     if (result.feverStarted) playFeverSwell(props.sound)
-    if (result.gained >= 1000 || result.tier === 'blitz') {
-      setScorePop(true)
-      window.setTimeout(() => setScorePop(false), 180)
-    }
     if (result.state.fever || result.zones) {
       setThump(true)
       window.setTimeout(() => setThump(false), 180)
@@ -312,27 +291,24 @@ export function BlitzPlay(props: {
       className={`blitz-play ${heatTone} ${score.fever ? 'fever' : ''} ${thump ? 'thump' : ''}`}
     >
       <ArcadeFX bursts={bursts} callouts={callouts} fever={score.fever} />
-      <div className="blitz-hud">
-        <div className={`blitz-score ${scorePop ? 'pop' : ''}`}>
-          <strong>{displayScore.toLocaleString()}</strong>
-          <span className={`mult-pill ${heatTone}`}>×{score.multiplier}</span>
-        </div>
-        <div className={`blitz-clock ${timed ? '' : 'casual'} ${timed && score.timeMs < 15000 ? 'low' : ''}`}>
-          <strong>{timed ? formatClock(score.timeMs) : 'CASUAL'}</strong>
-          {timed && <i className="time-fuse" style={{ width: `${clockPct}%` }} />}
-          <b className="speed-window" key={spotlightAt}>
-            <em />
-          </b>
-        </div>
-        <div className="blitz-hud-actions">
-          <button className="hud-btn" onClick={() => props.onSound(!props.sound)} aria-label={props.sound ? 'Sound on' : 'Sound off'}>
-            <SoundIcon on={props.sound} />
-          </button>
-          <button className="hud-btn" onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Resume' : 'Pause'}>
-            <PauseIcon />
-          </button>
-        </div>
-      </div>
+      <BalatroMarquee
+        modeLabel={props.mode === 'daily' ? 'DAILY' : timed ? 'BLITZ' : 'CASUAL'}
+        score={score.score}
+        multiplier={score.multiplier}
+        scoreJuice={scoreJuice}
+        multJuice={multJuice}
+        multAmount={multAmount}
+        gained={gained}
+        timed={timed}
+        clock={formatClock(score.timeMs)}
+        clockLow={timed && score.timeMs < 15000}
+        clockPct={clockPct}
+        spotlightAt={spotlightAt}
+        sound={props.sound}
+        paused={paused}
+        onSound={() => props.onSound(!props.sound)}
+        onPause={() => setPaused((value) => !value)}
+      />
 
       <div className="blitz-board" ref={boardRef}>
         <Board

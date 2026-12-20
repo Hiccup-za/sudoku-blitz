@@ -15,9 +15,8 @@ import { DailyCalendar } from './ui/DailyCalendar'
 import { BlitzPlay } from './ui/BlitzPlay'
 import { HomeScreen } from './ui/HomeScreen'
 import { RunSummary } from './ui/RunSummary'
-import { AdventureMode } from './ui/AdventureMode'
 
-type View = 'home' | 'blitz' | 'daily' | 'classic' | 'summary' | 'adventure'
+type View = 'home' | 'blitz' | 'daily' | 'classic' | 'summary'
 
 export default function App() {
   const store = useMemo(() => browserStore(), [])
@@ -75,7 +74,6 @@ export default function App() {
             crowns={allTimeCrowns(dailyMap)}
             onBlitz={startSprint}
             onCasual={startCasual}
-            onAdventure={() => setView('adventure')}
             onDaily={() => setView('daily')}
             onClassic={() => setView('classic')}
           />
@@ -128,19 +126,7 @@ export default function App() {
           />
         )}
 
-        {view === 'classic' && <ClassicMode onHome={() => setView('home')} onDaily={() => setView('daily')} />}
-
-        {view === 'adventure' && (
-          <AdventureMode
-            store={store}
-            sound={sound}
-            onSound={(on) => {
-              setSound(on)
-              saveSoundOn(store, on)
-            }}
-            onHome={() => setView('home')}
-          />
-        )}
+        {view === 'classic' && <ClassicMode onHome={() => setView('home')} />}
 
         {view === 'summary' && summary && (
           <RunSummary

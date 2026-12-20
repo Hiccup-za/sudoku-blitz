@@ -8,6 +8,7 @@ A mobile-only Sudoku game built around Spotlight Lock-On Blitz: the board highli
 - Deterministic Daily Blitz (`YYYY-MM-DD`) with month crowns, trophies, and a 2026 year archive
 - Classic untimed 9×9 plus optional 4×4 and 6×6 puzzles
 - Unique-solution generator and logical grader in `src/engine`
+- Marquee readout uses m6x11plus by Daniel Linssen (free with attribution)
 
 ## Scripts
 
