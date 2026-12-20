@@ -404,7 +404,7 @@
 .adventure-play .numpad {
   flex: 0 0 auto;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 6px;
   padding: 6px 6px 0;
 }
 
@@ -421,7 +421,7 @@
   position: relative;
   flex: 1;
   min-height: 150px;
-  margin: 10px 8px 8px;
+  margin: 24px 8px 8px;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 0 0 3px #3a4278, 0 5px 0 #070814;
