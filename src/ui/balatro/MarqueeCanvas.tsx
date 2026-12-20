@@ -87,29 +87,36 @@ uniform float u_scroll;
 uniform vec4 u_score;
 uniform vec4 u_mult;
 
+float tongueMask(float x, float center, float sway, float halfWidth) {
+  return halfWidth - abs(x - center - sway);
+}
+
 vec4 flame(vec2 screen, vec4 box, vec3 body, vec3 tip, float id) {
   if (u_flame < 0.08) return vec4(0.0);
   float pix = 3.0;
   vec2 sp = floor(screen / pix) * pix + vec2(pix * 0.5);
   vec2 local = (sp - box.xy) / max(box.zw, vec2(1.0));
-  float rise = 0.24 + min(u_flame, 3.0) * 0.07;
-  if (local.x < -0.1 || local.x > 1.1 || local.y < -rise || local.y > 1.04) return vec4(0.0);
-  float climb = (1.04 - local.y) / (1.04 + rise);
-  float t = u_time * u_scroll + id * 2.1;
-  float n = sin(local.x * 14.0 + t * 2.1) * 0.2;
-  n += sin(local.x * 26.0 - t * 1.5 + climb * 7.0) * 0.14;
-  n += sin(local.x * 8.0 + climb * 5.0 - t) * 0.1;
-  float peak = 0.5 + 0.16 * sin(t * 1.6 + id) ;
-  float sway = sin(t * 1.4 + climb * 3.5 + id) * 0.05 * climb;
-  float left = 1.0 - abs(local.x - 0.32 - sway) * 3.4;
-  float right = 1.0 - abs(local.x - 0.68 + sway) * 3.4;
-  float mid = 1.0 - abs(local.x - peak) * 2.6;
-  float width = max(mid, max(left, right) * 0.92);
-  float tongue = width - climb * 0.42 + n;
-  if (local.y > 0.15) tongue = max(tongue, 0.72 - abs(local.x - 0.5) * 1.3 + n * 0.4);
-  if (tongue < 0.28) return vec4(0.0);
-  vec3 col = mix(body, tip, clamp((climb - 0.42) * 1.6 + n * 0.25, 0.0, 1.0));
-  float alpha = clamp(0.88 + tongue * 0.08, 0.0, 0.98);
+  float rise = 0.62 + min(u_flame, 3.0) * 0.18;
+  if (local.x < -0.16 || local.x > 1.16 || local.y < -rise || local.y > 0.86) return vec4(0.0);
+  float climb = (0.86 - local.y) / (0.86 + rise);
+  float t = u_time * u_scroll + id * 2.3;
+  float swayA = sin(t * 1.8 + climb * 5.4) * 0.055 * climb;
+  float swayB = sin(t * 2.2 + 1.6 + climb * 4.6) * 0.05 * climb;
+  float swayC = sin(t * 1.4 + 3.2 + climb * 6.2) * 0.045 * climb;
+  float taper = 1.0 - climb * 0.7;
+  float mask = tongueMask(local.x, 0.28, swayA, 0.2 * taper);
+  mask = max(mask, tongueMask(local.x, 0.5, swayB, 0.24 * taper));
+  mask = max(mask, tongueMask(local.x, 0.72, swayC, 0.18 * taper));
+  if (climb < 0.48) mask = max(mask, 0.48 - abs(local.x - 0.5) * 0.92);
+  mask += sin(local.x * 22.0 + t * 2.2 + climb * 8.0) * 0.03;
+  if (mask < 0.0) return vec4(0.0);
+  float fade = smoothstep(1.0, 0.7, climb);
+  float alpha = clamp(mask * 9.0, 0.0, 1.0) * fade;
+  if (alpha < 0.05) return vec4(0.0);
+  vec3 col = mix(body, tip, smoothstep(0.62, 0.9, climb));
+  float core = 1.0 - smoothstep(0.28, 0.52, climb);
+  col = mix(col, vec3(1.0, 0.957, 0.722), core * 0.7);
+  col = mix(col, vec3(1.0), core * core * 0.55);
   return vec4(col, alpha);
 }
 
@@ -192,23 +199,33 @@ function paintPixelFlame(
 ) {
   const [x, y, w, h] = box
   const cell = 3
-  const cols = Math.max(8, Math.floor((w * 1.16) / cell))
-  const rise = h * (0.24 + Math.min(intensity, 3) * 0.07)
-  const maxRows = Math.max(12, Math.floor((h + rise) / cell))
-  for (let col = 0; col < cols; col++) {
-    const nx = col / Math.max(1, cols - 1)
-    const edge = 1 - Math.abs(nx - 0.5) * 1.55
-    if (edge <= 0.16) continue
-    const wave = Math.sin(time * (2.6 + intensity) + col * 0.7) * 0.5 + Math.sin(time * 1.4 - col * 0.35) * 0.5
-    const height = Math.floor(maxRows * (0.72 + 0.28 * edge) * (0.7 + 0.3 * ((wave + 1) * 0.5)))
-    for (let row = 0; row < height; row++) {
-      const px = x - w * 0.08 + col * cell
-      const py = y + h - row * cell - cell
-      const tipMix = row / Math.max(1, height)
-      if (tipMix > 0.55 && ((col + row + Math.floor(time * 8)) % 3 === 0) && tipMix > 0.78) continue
-      ctx.fillStyle = tipMix > 0.58 ? tip : body
-      ctx.globalAlpha = 0.88
-      ctx.fillRect(px, py, cell, cell)
+  const rise = h * (0.62 + Math.min(intensity, 3) * 0.18)
+  const bottom = y + h * 0.86
+  const top = y - rise
+  const tongues = [
+    { cx: 0.28, width: 0.2, phase: 0.2 },
+    { cx: 0.5, width: 0.24, phase: 1.7 },
+    { cx: 0.72, width: 0.18, phase: 3.1 },
+  ]
+  for (let py = bottom; py > top; py -= cell) {
+    const climb = (bottom - py) / Math.max(1, bottom - top)
+    const fade = climb > 0.68 ? Math.max(0, (1 - climb) / 0.32) : 1
+    if (fade <= 0.05) continue
+    for (let px = x - w * 0.14; px < x + w * 1.14; px += cell) {
+      const lx = (px + cell * 0.5 - x) / w
+      let inside = climb < 0.42 && Math.abs(lx - 0.5) < 0.46
+      for (const tongue of tongues) {
+        const sway = Math.sin(time * (2.1 + intensity * 0.2) + tongue.phase + climb * 5.2) * 0.05 * climb
+        const half = tongue.width * (1 - climb * 0.7)
+        if (Math.abs(lx - tongue.cx - sway) < half) inside = true
+      }
+      if (!inside) continue
+      let color = climb > 0.72 ? tip : body
+      if (climb < 0.46) color = climb < 0.34 ? '#FFF4B8' : body
+      if (climb < 0.22) color = '#FFFFFF'
+      ctx.globalAlpha = 0.94 * fade
+      ctx.fillStyle = color
+      ctx.fillRect(px, py - cell, cell, cell)
     }
   }
   ctx.globalAlpha = 1
@@ -273,7 +290,7 @@ export function MarqueeCanvas(props: { multiplier: number; flames: boolean }) {
       const rect = canvas.getBoundingClientRect()
       const width = Math.max(rect.width, host?.width ?? 0)
       const height = Math.max(rect.height, host?.height ?? 0)
-      const dpr = 0.6
+      const dpr = propsRef.current.flames ? 1 : 0.6
       canvas.width = Math.max(1, Math.floor(width * dpr))
       canvas.height = Math.max(1, Math.floor(height * dpr))
     }

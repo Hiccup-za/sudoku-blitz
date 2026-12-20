@@ -32,8 +32,10 @@ export function DynaText(props: { text: string; value: number; pulse: number }) 
   const quiver = digitQuiver(props.value)
   const reduce = reducedMotion()
 
+  const sizeClass = chars.length >= 8 ? 'tight' : chars.length >= 6 ? 'compact' : ''
+
   return (
-    <span className="dyna-text" aria-label={props.text}>
+    <span className={`dyna-text ${sizeClass}`.trim()} aria-label={props.text}>
       {chars.map((char, index) => {
         const age = waveAt ? (now - waveAt) / 1000 - index * 0.025 : 99
         const wave = !reduce && age >= 0 && age < 0.22 ? Math.sin((age / 0.22) * Math.PI) * 0.28 : 0

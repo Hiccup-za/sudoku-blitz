@@ -6,10 +6,13 @@
 
 .balatro-marquee {
   position: relative;
-  flex: 0 0 auto;
-  height: clamp(220px, 27.3vh, 238px);
-  margin: 8px 10px 0;
-  padding: 8px 10px 10px;
+  flex: 1 1 auto;
+  min-height: 248px;
+  height: auto;
+  margin: 8px 10px 11px;
+  padding: 8px 10px 12px;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   isolation: isolate;
   background: #1a2224;
@@ -23,7 +26,7 @@
 }
 
 .classic-marquee {
-  height: clamp(220px, 27.3vh, 238px);
+  min-height: 248px;
   padding-bottom: 8px;
 }
 
@@ -62,9 +65,9 @@
 .balatro-tray {
   position: relative;
   z-index: auto;
-  margin-top: 8px;
-  min-height: 128px;
-  padding: 14px 12px 16px;
+  margin-top: auto;
+  min-height: 132px;
+  padding: 16px 12px 14px;
   display: grid;
   grid-template-columns: 1.35fr auto 0.9fr;
   align-items: center;
@@ -77,9 +80,9 @@
 
 .classic-tray {
   grid-template-columns: 1fr 1fr;
-  min-height: 88px;
-  margin-top: 6px;
-  padding: 10px 12px 12px;
+  min-height: 96px;
+  margin-top: auto;
+  padding: 12px 12px 12px;
 }
 
 .tray-plate {
@@ -195,17 +198,28 @@ button.marquee-mode { padding: 0; text-align: left; }
 .marquee-btn.on { background: #009dff; box-shadow: 0 3px 0 #006eb2, 0 3px 0 rgba(0, 0, 0, 0.3); }
 
 .balatro-box {
-  min-height: 84px;
+  --lip: #006eb2;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
   transform-origin: center center;
 }
 
+.balatro-box::after {
+  content: '';
+  display: block;
+  height: 4px;
+  margin: 0 2px;
+  background: var(--lip);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
 .balatro-face {
-  min-height: 80px;
+  min-height: 84px;
   display: flex;
   align-items: center;
-  padding: 0 10px 4px;
+  padding: 0 10px 2px;
   color: #fff;
-  box-shadow: 0 4px 0 var(--lip), 0 3px 0 rgba(0, 0, 0, 0.3);
   clip-path: polygon(
     0 6px, 4px 6px, 4px 3px, 6px 3px, 6px 0,
     calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
@@ -214,32 +228,34 @@ button.marquee-mode { padding: 0; text-align: left; }
   );
 }
 
+.balatro-box.chips { --lip: #006eb2; }
+.balatro-box.mult { --lip: #b2423b; }
+.balatro-box.progress { --lip: #2a3335; }
+
 .balatro-box.chips .balatro-face {
-  --lip: #006eb2;
   justify-content: flex-end;
   background: #009dff;
 }
 
 .balatro-box.mult .balatro-face {
-  --lip: #b2423b;
   justify-content: flex-start;
   background: #fe5f55;
 }
 
 .balatro-box.progress .balatro-face {
-  --lip: #2a3335;
   justify-content: center;
   background: #374244;
 }
 
 .classic-face {
-  min-height: 72px;
+  min-height: 76px;
   justify-content: center !important;
 }
 
 .balatro-x {
   font-family: 'm6x11plus', 'Chakra Petch', sans-serif;
-  font-size: 34px;
+  font-size: 44px;
+  margin-bottom: 4px;
   line-height: 1;
   color: #fe5f55;
   text-shadow:
@@ -255,14 +271,17 @@ button.marquee-mode { padding: 0; text-align: left; }
   align-items: flex-end;
   max-width: 100%;
   font-family: 'm6x11plus', 'Chakra Petch', sans-serif;
-  font-size: 34px;
-  line-height: 1;
+  font-size: 58px;
+  line-height: 0.9;
   font-variant-numeric: tabular-nums;
   color: #fff;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
 }
 
-.classic-face .dyna-text { font-size: 30px; }
+.dyna-text.compact { font-size: 52px; }
+.dyna-text.tight { font-size: 40px; }
+.classic-face .dyna-text { font-size: 40px; }
+.classic-face .dyna-text.compact { font-size: 34px; }
 
 .dyna-char {
   display: inline-block;
@@ -310,10 +329,12 @@ button.marquee-mode { padding: 0; text-align: left; }
 
 .blitz-play .blitz-board,
 .classic-play .board-wrap {
-  margin-top: auto;
+  margin-top: 0;
 }
 
-.blitz-play .board-wrap {
+.blitz-play .board-wrap,
+.classic-play .board-wrap {
+  margin-top: 0;
   margin-left: 10px;
   margin-right: 10px;
 }
@@ -344,10 +365,11 @@ button.marquee-mode { padding: 0; text-align: left; }
 
 @media (max-height: 760px) {
   .balatro-marquee,
-  .classic-marquee { height: 204px; }
+  .classic-marquee { min-height: 204px; }
   .balatro-tray { min-height: 96px; padding: 8px 10px 12px; }
   .balatro-box, .balatro-face { min-height: 68px; }
-  .dyna-text { font-size: 30px; }
+  .dyna-text { font-size: 40px; }
+  .dyna-text.compact { font-size: 32px; }
   .blitz-play .pad-tile,
   .classic-play .pad-tile { width: 48px; height: 48px; font-size: 22px; }
   .blitz-play .numpad,
