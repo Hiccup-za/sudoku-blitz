@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  claimAnalyticsMount,
+  endGameSession,
+  releaseAnalyticsMount,
+  startGameSession,
+  updateGameSessionStats,
+  type AnalyticsMode,
+  type GameEndStats,
+} from '../analytics'
 import { generatePuzzleAsync } from '../engine/client'
 import {
   applyCorrectHit,
@@ -16,7 +25,11 @@ import {
   type BlitzScoreState,
   type LastMove,
 } from '../engine/blitz'
+import { loadBlitzBest } from '../game/blitzStore'
+import { loadDailyMap } from '../game/calendar'
 import { createGame, type GameState } from '../game/state'
+import { browserStore } from '../game/storage'
+import { monthTrophyProgress } from '../game/trophies'
 import {
   playBlitzHit,
   playBlitzWrong,
@@ -42,6 +55,38 @@ function heatClass(multiplier: number): string {
   if (multiplier >= 5) return 'heat-3'
   if (multiplier >= 3) return 'heat-2'
   return 'heat-1'
+}
+
+function analyticsMode(mode: 'sprint' | 'daily' | 'casual'): AnalyticsMode {
+  return mode === 'sprint' ? 'blitz' : mode
+}
+
+function dailyTrophy(dateKey: string): GameEndStats['trophy'] {
+  const year = Number(dateKey.slice(0, 4))
+  const month = Number(dateKey.slice(5, 7))
+  return monthTrophyProgress(loadDailyMap(browserStore()), year, month).tier
+}
+
+function blitzSessionStats(
+  mode: 'sprint' | 'daily' | 'casual',
+  dateKey: string | undefined,
+  score: { score: number; boardsCleared: number; cellsCleared: number; maxStreak: number },
+  mistakes: number,
+): GameEndStats {
+  const analytics = analyticsMode(mode)
+  const stats: GameEndStats = {
+    score: score.score,
+    boards_cleared: score.boardsCleared,
+    cells_filled: score.cellsCleared,
+    mistakes,
+    best_streak: score.maxStreak,
+  }
+  if (analytics === 'blitz') stats.is_new_best = score.score > loadBlitzBest(browserStore()).score
+  if (analytics === 'daily' && dateKey) {
+    stats.daily_date = dateKey
+    stats.trophy = dailyTrophy(dateKey)
+  }
+  return stats
 }
 
 export function BlitzPlay(props: {
@@ -81,6 +126,20 @@ export function BlitzPlay(props: {
   const spotlightAtRef = useRef(spotlightAt)
   const lastMoveRef = useRef<LastMove | null>(null)
   const [lastMove, setLastMove] = useState<LastMove | null>(null)
+  const mistakesRef = useRef(0)
+  const sessionStarted = useRef(false)
+
+  function syncSessionStats() {
+    const stats = blitzSessionStats(props.mode, props.dateKey, scoreRef.current, mistakesRef.current)
+    updateGameSessionStats(stats)
+    return stats
+  }
+
+  function finishSession(reason: 'completed' | 'abandoned') {
+    if (!sessionStarted.current) return
+    endGameSession(reason, syncSessionStats())
+    sessionStarted.current = false
+  }
 
   const heat = props.mode === 'daily' ? 0 : blitzHeat(score.boardsCleared, score.streak, score.cellsCleared)
   const spotlight = useMemo(() => {
@@ -142,8 +201,29 @@ export function BlitzPlay(props: {
 
   const onFinish = props.onFinish
   useEffect(() => {
+    const epoch = claimAnalyticsMount()
+    return () => releaseAnalyticsMount(epoch)
+  }, [])
+
+  useEffect(() => {
+    if (loading || !game || finished.current) return
+    if (!sessionStarted.current) {
+      startGameSession(
+        {
+          mode: analyticsMode(props.mode),
+          daily_date: props.mode === 'daily' ? props.dateKey : undefined,
+        },
+        { resumeIfActive: true },
+      )
+      sessionStarted.current = true
+    }
+    syncSessionStats()
+  }, [loading, game, props.mode, props.dateKey, score])
+
+  useEffect(() => {
     if (!runExpired(score.timeMs, timed) || finished.current || loading) return
     finished.current = true
+    finishSession('completed')
     onFinish(score)
   }, [score, loading, onFinish, timed])
 
@@ -181,8 +261,10 @@ export function BlitzPlay(props: {
     if (!currentGame || paused || finished.current || currentGame.givens[index] || currentGame.values[index]) return
     if (digit !== currentGame.solution[index]) {
       const nextScore = applyWrongHit(currentScore, { timed })
+      mistakesRef.current += 1
       scoreRef.current = nextScore
       setScore(nextScore)
+      syncSessionStats()
       setWrongIndex(index)
       setShake(true)
       window.setTimeout(() => setShake(false), 280)
@@ -264,6 +346,7 @@ export function BlitzPlay(props: {
       if (props.mode === 'daily') {
         props.onDailyClear?.()
         finished.current = true
+        finishSession('completed')
         props.onFinish(result.state)
         return
       }
@@ -349,13 +432,22 @@ export function BlitzPlay(props: {
                 className="ghost-btn"
                 onClick={() => {
                   finished.current = true
+                  finishSession('completed')
                   props.onFinish(scoreRef.current)
                 }}
               >
                 END RUN
               </button>
             )}
-            <button className="ghost-btn" onClick={props.onHome}>HOME</button>
+            <button
+              className="ghost-btn"
+              onClick={() => {
+                finishSession('abandoned')
+                props.onHome()
+              }}
+            >
+              HOME
+            </button>
           </div>
         </div>
       )}

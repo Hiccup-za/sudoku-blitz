@@ -1,4 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  claimAnalyticsMount,
+  endGameSession,
+  releaseAnalyticsMount,
+  startGameSession,
+  updateGameSessionStats,
+  type GameEndStats,
+} from './analytics'
 import { generatePuzzleAsync } from './engine/client'
 import { generateMiniPuzzle, type MiniSize } from './engine/mini'
 import { DIFFICULTY_LABEL, type Difficulty } from './engine/types'
@@ -48,6 +56,11 @@ function freshClassic(game: GameState): GameState {
 export function ClassicMode(props: { onHome: () => void }) {
   const store = useMemo(() => browserStore(), [])
   const wasCompleted = useRef(false)
+  const sessionLive = useRef(false)
+  const sessionCells = useRef(0)
+  const sessionMistakesBase = useRef(0)
+  const prevValues = useRef<number[] | null>(null)
+  const liveGame = useRef<GameState | null>(null)
   const [sheet, setSheet] = useState<Sheet>('menu')
   const [game, setGame] = useState<GameState | null>(null)
   const [loading, setLoading] = useState(false)
@@ -94,6 +107,53 @@ export function ClassicMode(props: { onHome: () => void }) {
     wasCompleted.current = game.completed
   }, [game, prefs.sound, store])
 
+  function classicSessionStats(current: GameState): GameEndStats {
+    return {
+      cells_filled: sessionCells.current,
+      mistakes: Math.max(0, current.mistakes - sessionMistakesBase.current),
+      difficulty: current.difficulty,
+    }
+  }
+
+  function syncClassicSession(current: GameState) {
+    updateGameSessionStats(classicSessionStats(current))
+  }
+
+  function endClassicSession(reason: 'completed' | 'abandoned') {
+    const current = liveGame.current
+    if (!sessionLive.current) return
+    endGameSession(reason, current ? classicSessionStats(current) : undefined)
+    sessionLive.current = false
+  }
+
+  useEffect(() => {
+    const epoch = claimAnalyticsMount()
+    return () => releaseAnalyticsMount(epoch)
+  }, [])
+
+  useEffect(() => {
+    liveGame.current = game
+    if (!game || loading || sheet === 'menu') return
+    if (game.completed && !sessionLive.current) return
+    if (!sessionLive.current) {
+      sessionLive.current = true
+      sessionCells.current = 0
+      sessionMistakesBase.current = game.mistakes
+      prevValues.current = game.values.slice()
+      startGameSession({ mode: 'classic', difficulty: game.difficulty }, { resumeIfActive: true })
+    } else if (prevValues.current) {
+      for (let index = 0; index < game.values.length; index++) {
+        if (game.givens[index]) continue
+        const wasCorrect = prevValues.current[index] === game.solution[index]
+        const nowCorrect = game.values[index] === game.solution[index]
+        if (!wasCorrect && nowCorrect) sessionCells.current += 1
+      }
+      prevValues.current = game.values.slice()
+    }
+    syncClassicSession(game)
+    if (game.completed) endClassicSession('completed')
+  }, [game, loading, sheet])
+
   async function startFree(difficulty: Difficulty, fresh = false) {
     setSheet(null)
     setArmedDigit(null)
@@ -131,6 +191,7 @@ export function ClassicMode(props: { onHome: () => void }) {
   }
 
   function openMenu() {
+    endClassicSession('abandoned')
     setArmedDigit(null)
     refreshMenuTimes()
     setSheet('menu')
@@ -182,7 +243,10 @@ export function ClassicMode(props: { onHome: () => void }) {
         onSelect={handleSelect}
         onDigit={handleDigit}
         onNewGame={openMenu}
-        onHome={props.onHome}
+        onHome={() => {
+          endClassicSession('abandoned')
+          props.onHome()
+        }}
         onNotes={() => game && setGame(toggleNotesMode(game))}
         onHint={() => {
           if (!game || game.completed) return
@@ -194,6 +258,7 @@ export function ClassicMode(props: { onHome: () => void }) {
         onThemes={() => setSheet((current) => (current === 'themes' ? null : 'themes'))}
         onRestart={() => {
           if (!game) return
+          endClassicSession('abandoned')
           if (game.kind === 'mini') startMini(game.size as MiniSize, true)
           else void startFree(game.difficulty, true)
         }}
