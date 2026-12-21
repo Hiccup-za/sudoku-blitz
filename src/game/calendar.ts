@@ -29,10 +29,9 @@ export function isFutureDate(dateKey: string, todayKey: string): boolean {
   return compareDateKeys(dateKey, todayKey) > 0
 }
 
+/** Daily boards open on their day and close when the month ends. */
 export function isPlayableDate(dateKey: string, todayKey: string): boolean {
-  const { year } = parseDateKey(dateKey)
-  const todayYear = parseDateKey(todayKey).year
-  return year === todayYear && !isFutureDate(dateKey, todayKey)
+  return dateKey.slice(0, 7) === todayKey.slice(0, 7) && !isFutureDate(dateKey, todayKey)
 }
 
 export function daysInMonth(year: number, month: number): number {

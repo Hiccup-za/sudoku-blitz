@@ -167,7 +167,7 @@
   .day-card-crown small { font-size: 14px; }
   .day-card-body { gap: 12px; }
   .day-card-body strong { font-size: 32px; }
-  .day-time { font-size: 20px; }
+  .day-time, .day-note { font-size: 20px; }
 
   .daily-screen.year-mode { padding: 0 40px 24px; }
   .year-summary { margin: 0 0 16px; padding: 16px 20px; border-radius: 20px; }

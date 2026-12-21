@@ -13,8 +13,8 @@ export function HomeScreen(props: {
       <div className="home-brand">
       <div className="home-emblem" aria-hidden="true">
         <i>7</i>
-        <i>1</i>
-        <i>4</i>
+        <i>8</i>
+        <i>9</i>
       </div>
       <h1>
         <span className="word-sudoku">SUDOKU</span>

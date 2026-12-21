@@ -48,6 +48,7 @@ export function DailyCalendar(props: {
   const crowns = allTimeCrowns(props.map)
   const selectedStatus = dayStatus(props.selectedKey, props.todayKey, props.map)
   const selectedPlayable = isPlayableDate(props.selectedKey, props.todayKey)
+  const monthOpen = keys[0].slice(0, 7) === props.todayKey.slice(0, 7)
   const selectedDay = Number(props.selectedKey.slice(8))
   const selectedMonth = Number(props.selectedKey.slice(5, 7))
   const selectedRecord = props.map[props.selectedKey]
@@ -112,7 +113,7 @@ export function DailyCalendar(props: {
             {keys.map((dateKey) => {
               const status = dayStatus(dateKey, props.todayKey, props.map)
               const playable = isPlayableDate(dateKey, props.todayKey)
-              const selected = dateKey === props.selectedKey
+              const selected = monthOpen && dateKey === props.selectedKey
               const today = dateKey === props.todayKey
               return (
                 <button
@@ -165,27 +166,33 @@ export function DailyCalendar(props: {
             <div className="day-card-crown">
               <CrownIcon className="crown-mark" />
               <small>
-                {selectedStatus === 'completed'
-                  ? 'SOLVED'
-                  : selectedPlayable
-                    ? (props.dayKind ?? DIFFICULTY_LABEL[selectedDiff])
-                    : 'LOCKED'}
+                {!monthOpen
+                  ? 'CLOSED'
+                  : selectedStatus === 'completed'
+                    ? 'SOLVED'
+                    : (props.dayKind ?? DIFFICULTY_LABEL[selectedDiff])}
               </small>
             </div>
             <div className="day-card-body">
               <strong>
-                {SHORT_MONTHS[selectedMonth - 1]} {selectedDay}
+                {monthOpen ? `${SHORT_MONTHS[selectedMonth - 1]} ${selectedDay}` : MONTH_NAMES[props.month - 1]}
               </strong>
-              {selectedStatus === 'completed' && selectedRecord?.elapsedMs ? (
+              {monthOpen && selectedStatus === 'completed' && selectedRecord?.elapsedMs ? (
                 <span className="day-time">{formatTime(selectedRecord.elapsedMs)}</span>
               ) : null}
-              <button
-                className="cta-btn"
-                disabled={!selectedPlayable}
-                onClick={() => props.onPlay(props.selectedKey, selectedStatus === 'completed')}
-              >
-                {selectedStatus === 'completed' ? 'PLAY AGAIN' : selectedStatus === 'in-progress' ? 'CONTINUE' : 'PLAY'}
-              </button>
+              {monthOpen ? (
+                <button
+                  className="cta-btn"
+                  disabled={!selectedPlayable}
+                  onClick={() => props.onPlay(props.selectedKey, selectedStatus === 'completed')}
+                >
+                  {selectedStatus === 'completed' ? 'PLAY AGAIN' : selectedStatus === 'in-progress' ? 'CONTINUE' : 'PLAY'}
+                </button>
+              ) : (
+                <span className="day-note">
+                  {props.month > Number(props.todayKey.slice(5, 7)) ? 'Not open yet.' : 'Boards close when the month ends.'}
+                </span>
+              )}
             </div>
           </div>
           </div>
