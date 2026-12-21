@@ -128,6 +128,7 @@ export function DailyCalendar(props: {
             })}
           </div>
 
+          <div className="daily-side">
           <div className="all-time">
             All time <CrownIcon className="crown-mark" /> : {crowns}
           </div>
@@ -186,6 +187,7 @@ export function DailyCalendar(props: {
                 {selectedStatus === 'completed' ? 'PLAY AGAIN' : selectedStatus === 'in-progress' ? 'CONTINUE' : 'PLAY'}
               </button>
             </div>
+          </div>
           </div>
         </>
       ) : (

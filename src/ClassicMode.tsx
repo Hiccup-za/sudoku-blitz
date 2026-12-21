@@ -70,7 +70,7 @@ export function ClassicMode(props: { sound: boolean; onSound: (on: boolean) => v
   const [tileStyle, setTileStyle] = useState<TileStyle>(() => loadTileStyle(store))
   const [prefs, setPrefs] = useState<GameplayPrefs>(() => loadGameplayPrefs(store))
   const [rejection, reject] = useRejection()
-  const [notice, flashNotice] = useFlash<Notice>(1600)
+  const [notice, flashNotice, clearNotice] = useFlash<Notice>(1600)
   const [newBest, setNewBest] = useState(false)
 
   function updatePrefs(next: GameplayPrefs) {
@@ -247,6 +247,7 @@ export function ClassicMode(props: { sound: boolean; onSound: (on: boolean) => v
       flashNotice({ text: `${digit} doesn't go there`, bad: true })
       playTone(props.sound, 'wrong')
     } else {
+      clearNotice()
       playTone(props.sound, 'place')
     }
   }

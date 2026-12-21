@@ -15,6 +15,7 @@ export function ClassicMenu(props: {
       <button className="classic-back" onClick={props.onBack} aria-label="Back">
         <BackIcon />
       </button>
+      <div className="classic-lead">
       <div className="classic-menu-emblem" aria-hidden="true">
         <i>2</i>
         <i>8</i>
@@ -31,6 +32,7 @@ export function ClassicMenu(props: {
           </button>
         </div>
         <p>{props.timed ? 'Beat your best time.' : 'No clock. Take as long as you like.'}</p>
+      </div>
       </div>
       <div className="classic-diff-stack">
         {DIFFICULTIES.map((difficulty) => {

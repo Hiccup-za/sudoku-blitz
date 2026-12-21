@@ -39,8 +39,10 @@ export function RunSummary(props: {
         <div><dt>BLITZ HITS</dt><dd>{props.blitzHits}</dd></div>
         <div><dt>ZONES</dt><dd>{props.zonesCleared}</dd></div>
       </dl>
-      <button className="play-blitz" onClick={props.onAgain}>PLAY AGAIN</button>
-      <button className="classic-link" onClick={props.onHome}>HOME</button>
+      <div className="summary-actions">
+        <button className="play-blitz" onClick={props.onAgain}>PLAY AGAIN</button>
+        <button className="classic-link" onClick={props.onHome}>HOME</button>
+      </div>
     </div>
   )
 }

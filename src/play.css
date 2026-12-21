@@ -12,6 +12,15 @@
 
 .classic-play { --chrome: 380px; }
 
+/* Between a phone and a tablet, such as Split View, keep the controls to a sensible width. */
+.play-head,
+.play-controls,
+.blitz-play .numpad {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
 /* Header: sits straight on the page, with no panel of its own. */
 .play-head {
   display: flex;
@@ -231,7 +240,7 @@
   text-shadow: 0 0 3px #c81e30, 0 0 3px #c81e30, 0 0 4px #c81e30;
   font-family: 'Chakra Petch', sans-serif;
   font-weight: 700;
-  font-size: clamp(15px, 5.2vw, 21px);
+  font-size: 5.9cqi;
   line-height: 1;
   animation: refuse 0.75s ease-out both;
 }

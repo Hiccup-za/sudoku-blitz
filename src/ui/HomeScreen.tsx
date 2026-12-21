@@ -10,6 +10,7 @@ export function HomeScreen(props: {
 }) {
   return (
     <div className="home-screen">
+      <div className="home-brand">
       <div className="home-emblem" aria-hidden="true">
         <i>7</i>
         <i>1</i>
@@ -26,6 +27,8 @@ export function HomeScreen(props: {
         BEST SCORE
         <strong>{props.bestScore.toLocaleString()}</strong>
       </p>
+      </div>
+      <div className="home-modes">
       <button className="play-blitz" onClick={props.onBlitz}>
         PLAY BLITZ
         <small>90 seconds. Keep the streak alive.</small>
@@ -46,6 +49,7 @@ export function HomeScreen(props: {
         CLASSIC MODE
         <small>Full Sudoku, timed or untimed.</small>
       </button>
+      </div>
     </div>
   )
 }

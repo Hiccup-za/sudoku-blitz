@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** Holds a value for a moment, then clears it. A new value restarts the timer. */
-export function useFlash<T>(ms: number): [T | null, (value: T) => void] {
+export function useFlash<T>(ms: number): [T | null, (value: T) => void, () => void] {
   const [value, setValue] = useState<T | null>(null)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -13,7 +13,11 @@ export function useFlash<T>(ms: number): [T | null, (value: T) => void] {
     },
     [ms],
   )
-  return [value, flash]
+  const clear = useCallback(() => {
+    window.clearTimeout(timer.current)
+    setValue(null)
+  }, [])
+  return [value, flash, clear]
 }
 
 export interface Rejection {

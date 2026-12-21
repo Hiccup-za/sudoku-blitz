@@ -1,0 +1,273 @@
+/*
+ * iPads, landscape and desktop. Loaded last.
+ * Tall: one column that fills the screen (iPad portrait).
+ * Side: board on the left, controls on the right (iPad landscape, desktop).
+ */
+
+@media (min-width: 700px) and (min-height: 760px) and (max-aspect-ratio: 1099/1000),
+  (min-width: 900px) and (min-height: 480px) and (min-aspect-ratio: 11/10) {
+  /* Home */
+  .home-screen { gap: clamp(20px, 4.2vh, 44px); padding: 24px 32px; }
+  .home-brand { gap: 16px; }
+  .home-modes { gap: clamp(12px, 1.7vh, 18px); }
+
+  .home-emblem, .classic-menu-emblem { gap: 14px; }
+  .home-emblem i, .classic-menu-emblem i { width: 80px; height: 80px; border-radius: 20px; font-size: 42px; }
+  .home-emblem i:nth-child(2), .classic-menu-emblem i:nth-child(2) { transform: translateY(-14px); }
+
+  .word-sudoku { font-size: 78px; }
+  .word-blitz { font-size: 104px; gap: 12px; }
+  .bolt { width: 52px; height: 52px; }
+
+  .home-best { min-width: 260px; margin: 10px 0 0; padding: 14px 24px 16px; border-radius: 20px; font-size: 15px; }
+  .home-best strong { font-size: 42px; }
+
+  .play-blitz, .casual-blitz, .daily-blitz, .classic-link {
+    width: min(100%, 460px);
+    min-height: clamp(76px, 8.8vh, 92px);
+    border-radius: 24px;
+    font-size: 24px;
+  }
+  .play-blitz { min-height: clamp(84px, 10vh, 104px); }
+  .play-blitz small, .casual-blitz small, .daily-blitz small, .classic-link small { margin-top: 3px; font-size: 17px; }
+  .daily-blitz .crown-mark { width: 28px; height: 28px; }
+
+  /* Classic menu */
+  .classic-menu { gap: 32px; padding: 32px; }
+  .classic-lead { gap: 20px; }
+  .classic-menu h1 { margin: 8px 0; font-size: 60px; }
+  .classic-back { top: 24px; left: 24px; width: 60px; height: 60px; }
+  .classic-back svg { width: 30px; height: 30px; }
+  .timing { width: min(100%, 460px); gap: 14px; }
+  .timing p { font-size: 18px; }
+  .segmented.wide { padding: 5px; }
+  .segmented.wide button { height: 56px; font-size: 20px; }
+  .classic-diff-stack { width: min(100%, 460px); gap: 18px; }
+  .classic-diff-btn { min-height: 92px; padding: 0 28px; border-radius: 24px; font-size: 32px; }
+  .classic-diff-btn em { font-size: 20px; }
+
+  /* Play: header */
+  .play-head, .play-controls, .blitz-play .numpad { max-width: none; }
+  .play-head { gap: 10px; padding: 0; }
+  .play-bar { grid-template-columns: 56px 1fr 56px; }
+  .play-bar.with-options { grid-template-columns: 56px 1fr 56px 56px; }
+  .icon-btn { width: 56px; height: 56px; }
+  .icon-btn svg { width: 30px; height: 30px; }
+  .play-title { font-size: 26px; }
+  .clock { font-size: 50px; }
+  .score, .classic-play .clock { font-size: 56px; }
+  .time-left { height: 10px; border-radius: 5px; }
+  .score-line { min-height: 56px; }
+  .status { margin-bottom: 6px; font-size: 21px; }
+  .next-hit { width: 200px; margin-bottom: 6px; gap: 8px; font-size: 20px; }
+  .next-hit i { height: 6px; border-radius: 3px; }
+
+  /* Play: board */
+  .blitz-play .board-wrap, .classic-play .board-wrap {
+    width: var(--board);
+    margin: 0 auto;
+    padding: 10px;
+    border-radius: 28px;
+  }
+  .board.size-9 { --g: 8px; gap: var(--g); padding: 8px; border-radius: 20px; }
+  .board.size-9 .box { gap: 4px; padding: 3px; border-radius: 12px; }
+  .cell, .tile { border-radius: 10px; }
+  .user-pip { right: 10%; bottom: 13%; width: 7px; height: 7px; }
+  .box-rules { inset: 8px; }
+  .box-rules .v { width: 4px; }
+  .box-rules .h { height: 4px; }
+  .box-rules .v1 { left: calc((100% - 16px) / 3 + 2px); }
+  .box-rules .v2 { left: calc((100% - 16px) / 3 * 2 + 10px); }
+  .box-rules .h1 { top: calc((100% - 16px) / 3 + 2px); }
+  .box-rules .h2 { top: calc((100% - 16px) / 3 * 2 + 10px); }
+  .reticle i { width: 20px; height: 20px; border-width: 5px; }
+
+  .combo-row { gap: 8px; padding: 0 8px; margin-bottom: 10px; }
+  .combo-box { gap: 4px; padding: 0 3px; }
+  .combo-cell { height: 42px; border-radius: 10px; font-size: 20px; }
+  .combo-cell.lit.current { font-size: 24px; }
+  .combo-cell svg { width: 24px; height: 24px; }
+
+  .arcade-callout b { font-size: 36px; }
+  .arcade-callout span { font-size: 28px; }
+
+  /* Play: tools and keys */
+  .tool-row { gap: 10px; }
+  .tool-row button { min-height: 64px; gap: 5px; border-radius: 16px; font-size: 16px; }
+  .tool-row button svg { width: 28px; height: 28px; }
+  .blitz-play .pad-row, .classic-play .pad-row { display: contents; }
+  .blitz-play .pad-btn, .classic-play .pad-btn { width: auto; min-width: 0; }
+  .blitz-play .pad-tile, .classic-play .pad-tile { border-radius: 18px; font-size: 42px; }
+
+  /* Dialogs */
+  .pause-card, .victory { width: min(100%, 440px); gap: 14px; padding: 32px 28px; border-radius: 28px; }
+  .pause-card h2, .victory h2 { font-size: 34px; margin-bottom: 6px; }
+  .cta-btn, .ghost-btn { min-height: 60px; border-radius: 18px; font-size: 20px; }
+  .muted { font-size: 18px; }
+  .best-pill { font-size: 16px; padding: 6px 14px; }
+  .victory-crown { width: 84px; height: 84px; border-radius: 22px; }
+  .victory-crown svg { width: 52px; height: 52px; }
+  .victory-time { font-size: 64px; }
+
+  .sheet-backdrop { align-items: center; justify-content: center; }
+  .sheet { width: min(100% - 48px, 600px); border-radius: 26px; }
+  .sheet-header { min-height: 72px; padding: 0 18px 0 26px; }
+  .sheet-header h2 { font-size: 26px; }
+  .sheet-close { width: 48px; height: 48px; font-size: 32px; }
+  .sheet-body { padding: 22px; }
+  .style-cards { gap: 14px; margin-bottom: 18px; }
+  .style-card { padding: 14px; }
+  .style-card strong { font-size: 18px; }
+  .style-preview { max-width: 210px; margin-inline: auto; gap: 5px; }
+  .style-preview i { font-size: 20px; border-radius: 8px; }
+  .pref-row { min-height: 64px; padding: 0 20px; font-size: 19px; }
+
+  /* Summary */
+  .summary-screen { gap: 22px; }
+  .summary-kicker { font-size: 28px; }
+  .summary-score { font-size: 112px; }
+  .summary-badges { gap: 18px; }
+  .rank-badge { min-width: 84px; height: 66px; border-radius: 18px; font-size: 36px; }
+  .best-stamp { padding: 10px 18px; border-radius: 14px; font-size: 22px; }
+  .summary-best { font-size: 22px; }
+  .summary-stats { width: min(100%, 680px); grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 14px 0; }
+  .summary-stats div { padding: 18px 12px; border-radius: 20px; }
+  .summary-stats dt { font-size: 14px; }
+  .summary-stats dd { font-size: 40px; }
+  .summary-actions { width: min(100%, 680px); flex-direction: row-reverse; gap: 14px; }
+  .summary-actions button { width: auto; flex: 1; min-height: 88px; }
+
+  .loading { font-size: 22px; }
+
+  /* Daily */
+  .daily-top { gap: 14px; padding: 20px 0 16px; }
+  .daily-home-inline { min-height: 44px; font-size: 18px; }
+  .month-nav { grid-template-columns: 56px 1fr 56px; }
+  .month-nav strong, .year-title { font-size: 34px; }
+  .month-arrow { width: 56px; height: 56px; font-size: 44px; }
+  .segmented:not(.wide) button { min-width: 120px; height: 46px; font-size: 18px; }
+  .month-grid { gap: 10px; padding: 8px 0 0; }
+  .dow { font-size: 16px; padding-bottom: 4px; }
+  .month-mode .day-cell { aspect-ratio: auto; height: var(--day-h); min-height: 0; }
+  .day-cell { border-radius: 18px; font-size: 24px; }
+  .day-cell .crown-mark { width: 38px; height: 38px; }
+  .all-time { gap: 10px; padding: 20px 4px 14px; font-size: 20px; }
+  .all-time .crown-mark { width: 26px; height: 26px; }
+  .trophy-card, .day-card { margin: 0 0 16px; border-radius: 24px; }
+  .trophy-card { gap: 14px; padding: 20px 22px; }
+  .trophy-lead { font-size: 20px; }
+  .trophy-lead .trophy-mark { width: 38px; height: 38px; }
+  .trophy-lead .crown-mark { width: 22px; height: 22px; }
+  .trophy-track, .year-track { height: 14px; }
+  .trophy-marks { font-size: 16px; }
+  .trophy-mark { width: 32px; height: 32px; }
+  .day-card { grid-template-columns: 116px 1fr; gap: 20px; padding: 20px; }
+  .day-card-crown { min-height: 116px; border-radius: 20px; }
+  .day-card-crown .crown-mark { width: 46px; height: 46px; }
+  .day-card-crown small { font-size: 14px; }
+  .day-card-body { gap: 12px; }
+  .day-card-body strong { font-size: 32px; }
+  .day-time { font-size: 20px; }
+
+  .daily-screen.year-mode { padding: 0 40px 24px; }
+  .year-summary { margin: 0 0 16px; padding: 16px 20px; border-radius: 20px; }
+  .year-summary strong { font-size: 20px; }
+  .year-grid { gap: 12px; padding: 0; }
+  .month-card { padding: 12px; border-radius: 18px; }
+  .month-card h3 { margin-bottom: 6px; font-size: 16px; }
+  .mini-day { height: 19px; font-size: 12px; }
+  .mini-day .crown-mark { width: 15px; height: 15px; }
+}
+
+/* Tall */
+@media (min-width: 700px) and (min-height: 760px) and (max-aspect-ratio: 1099/1000) {
+  .blitz-play, .classic-play {
+    --key-h: clamp(62px, 8.4vh, 96px);
+    --board: min(100vw - 56px, 100dvh - var(--safe-y) - var(--chrome));
+    justify-content: center;
+    gap: 22px;
+    padding: 12px 0 24px;
+  }
+  .blitz-play { --chrome: calc(290px + var(--key-h)); }
+  .classic-play { --chrome: calc(296px + var(--key-h)); }
+
+  .play-head, .play-controls, .blitz-play .numpad { width: var(--board); }
+  .play-controls { gap: 14px; }
+
+  /* One row of nine keys under the board, with what is left of each digit below it. */
+  .blitz-play .numpad, .classic-play .numpad {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .blitz-play .pad-btn, .classic-play .pad-btn { flex-direction: column-reverse; align-items: stretch; gap: 11px; }
+  .blitz-play .pad-tile, .classic-play .pad-tile { flex: none; }
+  .blitz-play .chip-stack, .classic-play .chip-stack {
+    width: auto;
+    min-height: 5px;
+    flex-direction: row;
+    justify-content: center;
+    padding: 0;
+  }
+  .blitz-play .chip, .classic-play .chip { width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; }
+
+  .daily-screen.month-mode { --day-h: clamp(46px, 5.4vh, 84px); width: min(100% - 80px, 680px); margin: 0 auto; justify-content: safe center; overflow: auto; }
+  .daily-top { padding-top: 12px; }
+  .all-time { padding: 16px 4px 12px; }
+  .trophy-card { gap: 10px; padding: 16px 20px; }
+  .day-card { padding: 16px; }
+  .day-card-crown { min-height: 96px; }
+  .year-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Side */
+@media (min-width: 900px) and (min-height: 480px) and (min-aspect-ratio: 11/10) {
+  .home-screen, .classic-menu { flex-direction: row; justify-content: center; gap: clamp(40px, 8vw, 120px); }
+  .home-brand, .home-modes, .classic-lead { width: min(42%, 460px); }
+  .classic-diff-stack { width: min(42%, 440px); }
+
+  .blitz-play, .classic-play {
+    --board: min(100vw - 440px, 100dvh - var(--safe-y) - var(--chrome), 900px);
+    --key-h: clamp(54px, 13.5vh, 118px);
+    display: grid;
+    grid-template: "board head" auto "board keys" 1fr / auto minmax(320px, 400px);
+    align-content: center;
+    justify-content: center;
+    column-gap: clamp(28px, 4vw, 64px);
+    row-gap: 16px;
+    padding: 20px;
+  }
+  .blitz-play { --chrome: 92px; }
+  .classic-play { --chrome: 40px; }
+
+  .blitz-board, .classic-play .board-wrap { grid-area: board; align-self: center; }
+  .play-head { grid-area: head; }
+  .blitz-play .numpad, .play-controls { grid-area: keys; align-self: end; }
+  .play-controls { gap: 16px; }
+
+  .blitz-play .numpad, .classic-play .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+  .blitz-play .chip-stack, .classic-play .chip-stack { display: flex; gap: 3px; }
+  .blitz-play .chip, .classic-play .chip { height: 4px; flex-basis: 4px; }
+  .blitz-play .pad-btn, .classic-play .pad-btn { gap: 5px; }
+
+  .summary-score { font-size: 96px; }
+
+  .daily-screen.month-mode {
+    --day-h: clamp(38px, 8.2vh, 92px);
+    display: grid;
+    grid-template: "top side" auto "grid side" auto / minmax(0, 560px) minmax(0, 420px);
+    align-content: safe center;
+    justify-content: center;
+    overflow: auto;
+    column-gap: clamp(32px, 5vw, 80px);
+    padding: 0 32px;
+  }
+  .daily-top { grid-area: top; gap: 10px; padding: 8px 0 12px; }
+  .month-grid { grid-area: grid; align-content: start; }
+  .daily-side { grid-area: side; align-self: center; }
+  .year-grid { grid-template-columns: repeat(4, 1fr); }
+}
