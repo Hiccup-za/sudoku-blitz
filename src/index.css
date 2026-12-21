@@ -1074,6 +1074,8 @@ button { cursor: pointer; border: 0; background: none; color: inherit; }
   filter: drop-shadow(0 0 8px rgba(0, 194, 255, 0.8));
 }
 
+.bolt svg { display: block; width: 100%; height: 100%; }
+
 .home-best {
   margin: 4px 0 8px;
   min-width: 168px;
