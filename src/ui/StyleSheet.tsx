@@ -29,6 +29,8 @@ function Toggle(props: { label: string; on: boolean; onToggle: () => void }) {
 export function StyleSheet(props: {
   style: TileStyle
   prefs: GameplayPrefs
+  sound: boolean
+  onSound: (on: boolean) => void
   onClose: () => void
   onStyle: (style: TileStyle) => void
   onPrefs: (prefs: GameplayPrefs) => void
@@ -71,16 +73,7 @@ export function StyleSheet(props: {
               on={props.prefs.autoClearNotes}
               onToggle={() => props.onPrefs({ ...props.prefs, autoClearNotes: !props.prefs.autoClearNotes })}
             />
-            <Toggle
-              label="Show timer"
-              on={props.prefs.showTimer}
-              onToggle={() => props.onPrefs({ ...props.prefs, showTimer: !props.prefs.showTimer })}
-            />
-            <Toggle
-              label="Sound effects"
-              on={props.prefs.sound}
-              onToggle={() => props.onPrefs({ ...props.prefs, sound: !props.prefs.sound })}
-            />
+            <Toggle label="Sound effects" on={props.sound} onToggle={() => props.onSound(!props.sound)} />
           </div>
         </div>
       </div>

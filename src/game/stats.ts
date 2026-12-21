@@ -21,14 +21,15 @@ export function modeStats(map: StatsMap, key: string): ModeStats {
   return map[key] ?? { solved: 0, bestMs: null }
 }
 
+/** Pass null for a solve that has no time to rank, such as an untimed or hinted one. */
 export function recordSolve(
   store: KeyValueStore,
   key: string,
-  elapsedMs: number,
+  elapsedMs: number | null,
 ): { map: StatsMap; newBest: boolean } {
   const map = loadStats(store)
   const prev = modeStats(map, key)
-  const newBest = prev.bestMs == null || elapsedMs < prev.bestMs
+  const newBest = elapsedMs != null && (prev.bestMs == null || elapsedMs < prev.bestMs)
   map[key] = {
     solved: prev.solved + 1,
     bestMs: newBest ? elapsedMs : prev.bestMs,

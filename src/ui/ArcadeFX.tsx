@@ -47,6 +47,10 @@ interface Ember {
   hue: number
 }
 
+function reducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export function ArcadeFX(props: {
   bursts: ArcadeBurst[]
   callouts: ArcadeCallout[]
@@ -58,9 +62,10 @@ export function ArcadeFX(props: {
   const embers = useRef<Ember[]>([])
   const seen = useRef(new Set<number>())
   const feverRef = useRef(props.fever)
-  feverRef.current = props.fever
+  const wake = useRef<() => void>(() => {})
 
   useEffect(() => {
+    if (reducedMotion()) return
     for (const burst of props.bursts) {
       if (seen.current.has(burst.id)) continue
       seen.current.add(burst.id)
@@ -83,7 +88,13 @@ export function ArcadeFX(props: {
       }
       rings.current.push({ x: burst.x, y: burst.y, r: 6, life: 1, color: burst.color })
     }
+    wake.current()
   }, [props.bursts])
+
+  useEffect(() => {
+    feverRef.current = props.fever && !reducedMotion()
+    wake.current()
+  }, [props.fever])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -170,10 +181,22 @@ export function ArcadeFX(props: {
       }
       sparks.current = sparks.current.filter((spark) => spark.life > 0)
       ctx.globalAlpha = 1
-      raf = requestAnimationFrame(draw)
+      const busy = feverRef.current || rings.current.length > 0 || sparks.current.length > 0
+      if (busy) raf = requestAnimationFrame(draw)
+      else {
+        raf = 0
+        ctx.clearRect(0, 0, rect.width, rect.height)
+      }
     }
-    raf = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(raf)
+    // Sleeps when nothing is on screen, so an idle board does not drain the battery.
+    wake.current = () => {
+      if (!raf) raf = requestAnimationFrame(draw)
+    }
+    wake.current()
+    return () => {
+      wake.current = () => {}
+      cancelAnimationFrame(raf)
+    }
   }, [])
 
   return (

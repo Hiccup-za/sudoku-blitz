@@ -175,7 +175,7 @@ export function DailyCalendar(props: {
               <strong>
                 {SHORT_MONTHS[selectedMonth - 1]} {selectedDay}
               </strong>
-              {selectedStatus === 'completed' && selectedRecord ? (
+              {selectedStatus === 'completed' && selectedRecord?.elapsedMs ? (
                 <span className="day-time">{formatTime(selectedRecord.elapsedMs)}</span>
               ) : null}
               <button
@@ -183,7 +183,7 @@ export function DailyCalendar(props: {
                 disabled={!selectedPlayable}
                 onClick={() => props.onPlay(props.selectedKey, selectedStatus === 'completed')}
               >
-                {selectedStatus === 'completed' ? 'REDEAL' : selectedStatus === 'in-progress' ? 'CONTINUE' : 'PLAY'}
+                {selectedStatus === 'completed' ? 'PLAY AGAIN' : selectedStatus === 'in-progress' ? 'CONTINUE' : 'PLAY'}
               </button>
             </div>
           </div>

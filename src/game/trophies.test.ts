@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DailyMap } from './calendar'
 import { allTimeCrowns, monthTrophyProgress, trophyTier } from './trophies'
 import { remainingForBoard } from './board'
-import { createGame, enterDigit, remainingOf, selectCell } from './state'
+import { createGame, enterDigit, selectCell } from './state'
 
 function completed(dateKey: string): DailyMap[string] {
   return {
@@ -65,11 +65,11 @@ describe('mini board remaining counts', () => {
       puzzle,
       solution,
     })
-    expect(remainingOf(game)[1]).toBe(0)
-    expect(remainingOf(game)[2]).toBe(4)
+    expect(remainingForBoard(game.values, game.size)[1]).toBe(0)
+    expect(remainingForBoard(game.values, game.size)[2]).toBe(4)
     game = selectCell(game, 1)
     game = enterDigit(game, 2)
-    expect(remainingOf(game)[2]).toBe(3)
+    expect(remainingForBoard(game.values, game.size)[2]).toBe(3)
     expect(remainingForBoard(game.values, 4)[1]).toBe(0)
   })
 })

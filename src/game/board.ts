@@ -1,9 +1,5 @@
 import { boxShape, type BoardSize } from '../engine/mini'
 
-export function cellCount(size: BoardSize): number {
-  return size * size
-}
-
 export function cloneBoard(grid: ArrayLike<number>): number[] {
   return Array.from({ length: grid.length }, (_, i) => grid[i] || 0)
 }
@@ -35,23 +31,6 @@ export function sameBox(a: number, b: number, size: BoardSize): boolean {
   const br = rowOf(b, size)
   const bc = colOf(b, size)
   return ((ar / rows) | 0) === ((br / rows) | 0) && ((ac / cols) | 0) === ((bc / cols) | 0)
-}
-
-export function findBoardConflicts(grid: ArrayLike<number>, size: BoardSize): boolean[] {
-  const n = cellCount(size)
-  const conflicts = Array.from({ length: n }, () => false)
-  for (let i = 0; i < n; i++) {
-    const v = grid[i]
-    if (!v) continue
-    for (let j = i + 1; j < n; j++) {
-      if (grid[j] !== v) continue
-      if (rowOf(i, size) === rowOf(j, size) || colOf(i, size) === colOf(j, size) || sameBox(i, j, size)) {
-        conflicts[i] = true
-        conflicts[j] = true
-      }
-    }
-  }
-  return conflicts
 }
 
 export function remainingForBoard(grid: ArrayLike<number>, size: BoardSize): number[] {

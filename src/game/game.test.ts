@@ -11,12 +11,15 @@ import {
 } from './calendar'
 import { loadGame, saveGame } from './persist'
 import {
-  conflictsOf,
+  canErase,
   createGame,
+  digitOutcome,
   enterDigit,
-  eraseCell,
+  eraseNotes,
+  freeGameId,
   giveHint,
   redo,
+  resetBoard,
   selectCell,
   toggleNotesMode,
   undo,
@@ -72,38 +75,86 @@ describe('gameplay state', () => {
     expect(game.notes[3] & bitOf(6)).toBeTruthy()
   })
 
-  it('detects live conflicts', () => {
-    let game = fresh()
-    game = selectCell(game, 2)
+  it('refuses a wrong digit, counts it, and leaves the cell empty and selected', () => {
+    let game = selectCell(fresh(), 2)
+    expect(digitOutcome(game, 5)).toBe('rejected')
     game = enterDigit(game, 5)
-    const conflicts = conflictsOf(game)
-    expect(conflicts[0]).toBe(true)
-    expect(conflicts[2]).toBe(true)
+    expect(game.values[2]).toBe(0)
+    expect(game.mistakes).toBe(1)
+    expect(game.selected).toBe(2)
+    expect(game.history).toHaveLength(0)
+    expect(digitOutcome(game, 4)).toBe('placed')
+    expect(enterDigit(game, 4).values[2]).toBe(4)
   })
 
-  it('starts Classic with no selected cell and keeps that cell after a placement', () => {
+  it('never carries a digit over to the next cell that is selected', () => {
+    let game = enterDigit(selectCell(fresh(), 2), 4)
+    game = selectCell(game, 3)
+    expect(game.values[3]).toBe(0)
+    game = enterDigit(selectCell(game, 3), 1)
+    game = selectCell(game, 5)
+    expect(game.values[3]).toBe(0)
+    expect(game.values[5]).toBe(0)
+  })
+
+  it('ignores digits with nothing selected and locks cells that are already right', () => {
     let game = fresh()
     expect(game.selected).toBeNull()
-    game = enterDigit(game, 4)
-    expect(game.values[2]).toBe(0)
-    game = selectCell(game, 2)
-    game = enterDigit(game, 4)
-    expect(game.values[2]).toBe(4)
+    expect(digitOutcome(game, 4)).toBe('ignored')
+    expect(enterDigit(game, 4)).toBe(game)
+    game = enterDigit(selectCell(game, 2), 4)
     expect(game.selected).toBe(2)
-    game = eraseCell(game)
-    expect(game.values[2]).toBe(0)
-    expect(game.selected).toBe(2)
+    expect(digitOutcome(game, 4)).toBe('ignored')
+    expect(enterDigit(game, 9).values[2]).toBe(4)
+    expect(enterDigit(game, 9).mistakes).toBe(0)
   })
 
-  it('erase and hint mutate the selected cell', () => {
-    let game = fresh()
-    game = selectCell(game, 2)
-    game = enterDigit(game, 4)
-    game = eraseCell(game)
-    expect(game.values[2]).toBe(0)
-    game = giveHint(game)
+  it('clears notes but not placed digits', () => {
+    let game = toggleNotesMode(selectCell(fresh(), 2))
+    expect(canErase(game)).toBe(false)
+    game = enterDigit(enterDigit(game, 1), 2)
+    expect(canErase(game)).toBe(true)
+    game = eraseNotes(game)
+    expect(game.notes[2]).toBe(0)
+    game = enterDigit(toggleNotesMode(game), 4)
+    expect(eraseNotes(game).values[2]).toBe(4)
+  })
+
+  it('hint fills the selected cell', () => {
+    const game = giveHint(selectCell(fresh(), 2))
     expect(game.values[2]).toBe(4)
     expect(game.hintsUsed).toBe(1)
+  })
+
+  it('restarting clears the clock along with the board', () => {
+    let game = enterDigit(selectCell(fresh(), 2), 4)
+    game = { ...game, elapsedMs: 90_000, mistakes: 3 }
+    const again = resetBoard(game)
+    expect(again.elapsedMs).toBe(0)
+    expect(again.mistakes).toBe(0)
+    expect(again.values).toEqual(game.puzzle)
+  })
+
+  it('drops wrong digits and defaults to timed when loading an older save', () => {
+    const store = memoryStore()
+    const game = fresh()
+    const values = game.values.slice()
+    values[2] = 9
+    values[3] = 6
+    saveGame(store, { ...game, values, history: [{ values, notes: game.notes }] })
+    const raw = JSON.parse(store.getItem('sudoku-blitz.games.v1')!)
+    delete raw['free:easy'].timed
+    store.setItem('sudoku-blitz.games.v1', JSON.stringify(raw))
+    const restored = loadGame(store, 'free:easy')!
+    expect(restored.values[2]).toBe(0)
+    expect(restored.values[3]).toBe(6)
+    expect(restored.history[0].values[2]).toBe(0)
+    expect(restored.timed).toBe(true)
+  })
+
+  it('keeps timed and untimed puzzles in separate saves', () => {
+    expect(freeGameId('easy')).toBe('free:easy')
+    expect(freeGameId('easy', false)).not.toBe(freeGameId('easy', true))
   })
 
   it('persists in-progress games and daily calendar records', () => {

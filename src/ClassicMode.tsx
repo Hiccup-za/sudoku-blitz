@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   claimAnalyticsMount,
   endGameSession,
@@ -8,8 +8,7 @@ import {
   type GameEndStats,
 } from './analytics'
 import { generatePuzzleAsync } from './engine/client'
-import { generateMiniPuzzle, type MiniSize } from './engine/mini'
-import { DIFFICULTY_LABEL, type Difficulty } from './engine/types'
+import { DIFFICULTIES, DIFFICULTY_LABEL, type Difficulty } from './engine/types'
 import { loadGame, saveGame } from './game/persist'
 import {
   loadGameplayPrefs,
@@ -19,17 +18,17 @@ import {
   type GameplayPrefs,
   type TileStyle,
 } from './game/prefs'
-import { fillProgress } from './game/progress'
 import { playTone } from './game/sound'
 import {
+  canErase,
   createGame,
+  digitOutcome,
   enterDigit,
-  eraseCell,
+  eraseNotes,
   formatTime,
   freeGameId,
   giveHint,
-  miniGameId,
-  placeDigit,
+  moveSelection,
   resetBoard,
   selectCell,
   setPaused,
@@ -41,19 +40,23 @@ import {
 import { loadStats, modeStats, recordSolve, statsKey } from './game/stats'
 import { browserStore } from './game/storage'
 import { Board } from './ui/Board'
-import { ClassicMarquee } from './ui/BalatroMarquee'
-import { ClassicMenu } from './ui/ClassicMenu'
-import { CrownIcon } from './ui/icons'
+import { ClassicMenu, type MenuEntry } from './ui/ClassicMenu'
+import { useFlash, useKeydown, usePageHidden, useRejection, type Rejection } from './ui/hooks'
+import { CrownIcon, EraseIcon, HintIcon, NotesIcon, UndoIcon } from './ui/icons'
 import { NumPad } from './ui/NumPad'
+import { ClassicHeader, type Notice } from './ui/PlayHeader'
 import { StyleSheet } from './ui/StyleSheet'
 
 type Sheet = 'menu' | 'themes' | null
 
 function freshClassic(game: GameState): GameState {
-  return { ...game, selected: null, hintIndex: null }
+  return { ...game, selected: null, hintIndex: null, paused: false }
 }
 
-export function ClassicMode(props: { onHome: () => void }) {
+/** Seconds of play between saves while only the clock has moved. */
+const CLOCK_SAVE_MS = 5000
+
+export function ClassicMode(props: { sound: boolean; onSound: (on: boolean) => void; onHome: () => void }) {
   const store = useMemo(() => browserStore(), [])
   const wasCompleted = useRef(false)
   const sessionLive = useRef(false)
@@ -66,46 +69,90 @@ export function ClassicMode(props: { onHome: () => void }) {
   const [loading, setLoading] = useState(false)
   const [tileStyle, setTileStyle] = useState<TileStyle>(() => loadTileStyle(store))
   const [prefs, setPrefs] = useState<GameplayPrefs>(() => loadGameplayPrefs(store))
-  const [hintGlow, setHintGlow] = useState(false)
-  const [armedDigit, setArmedDigit] = useState<number | null>(null)
+  const [rejection, reject] = useRejection()
+  const [notice, flashNotice] = useFlash<Notice>(1600)
   const [newBest, setNewBest] = useState(false)
-  const [menuTimes, setMenuTimes] = useState<Partial<Record<Difficulty, number | null>>>({})
 
-  function refreshMenuTimes() {
-    const next: Partial<Record<Difficulty, number | null>> = {}
-    for (const difficulty of ['easy', 'medium', 'hard', 'ultra'] as Difficulty[]) {
-      const saved = loadGame(store, freeGameId(difficulty))
-      if (saved && !saved.completed) next[difficulty] = saved.elapsedMs
-      else next[difficulty] = modeStats(loadStats(store), difficulty).bestMs
-    }
-    setMenuTimes(next)
+  function updatePrefs(next: GameplayPrefs) {
+    setPrefs(next)
+    saveGameplayPrefs(store, next)
   }
 
-  useEffect(() => {
-    refreshMenuTimes()
-  }, [store])
+  function menuEntries(): Record<Difficulty, MenuEntry> {
+    const stats = loadStats(store)
+    const entry = (difficulty: Difficulty): MenuEntry => {
+      const saved = loadGame(store, freeGameId(difficulty, prefs.timed))
+      const inProgress = saved && !saved.completed && saved.values.some((value, i) => value && !saved.givens[i])
+      if (inProgress) {
+        return {
+          label: 'Resume',
+          detail: prefs.timed ? formatTime(saved.elapsedMs) : `${saved.values.filter((value) => !value).length} to go`,
+        }
+      }
+      const best = modeStats(stats, difficulty).bestMs
+      return prefs.timed && best != null ? { label: 'Best', detail: formatTime(best) } : null
+    }
+    return Object.fromEntries(DIFFICULTIES.map((difficulty) => [difficulty, entry(difficulty)])) as Record<
+      Difficulty,
+      MenuEntry
+    >
+  }
 
+  const clockRunning = Boolean(game && game.timed && !game.paused && !game.completed && !loading && sheet == null)
   useEffect(() => {
-    if (!game || sheet === 'menu' || game.paused || game.completed) return
-    const id = window.setInterval(() => setGame((current) => (current ? tick(current, 1000) : current)), 1000)
+    if (!clockRunning) return
+    // Real elapsed time, on an interval that taps do not restart.
+    let last = performance.now()
+    const id = window.setInterval(() => {
+      const now = performance.now()
+      const delta = now - last
+      last = now
+      setGame((current) => (current ? tick(current, delta) : current))
+    }, 250)
     return () => window.clearInterval(id)
-  }, [game, sheet])
+  }, [clockRunning])
+
+  usePageHidden(() => {
+    setGame((current) => (current?.timed ? setPaused(current, true) : current))
+  })
 
   useEffect(() => {
-    if (!game) return
-    saveGame(store, game)
-  }, [game, store])
+    liveGame.current = game
+  }, [game])
+
+  const save = useCallback(() => {
+    if (liveGame.current) saveGame(store, liveGame.current)
+  }, [store])
+  const clockSaves = game ? Math.floor(game.elapsedMs / CLOCK_SAVE_MS) : 0
+  useEffect(save, [
+    save,
+    clockSaves,
+    game?.id,
+    game?.values,
+    game?.notes,
+    game?.mistakes,
+    game?.hintsUsed,
+    game?.paused,
+    game?.completed,
+  ])
+  useEffect(() => {
+    window.addEventListener('pagehide', save)
+    return () => {
+      window.removeEventListener('pagehide', save)
+      save()
+    }
+  }, [save])
 
   useEffect(() => {
     if (!game) return
     if (game.completed && !wasCompleted.current) {
-      const result = recordSolve(store, statsKey(game.kind, game.difficulty, game.size), game.elapsedMs)
+      const ranked = game.timed && game.hintsUsed === 0
+      const result = recordSolve(store, statsKey(game.kind, game.difficulty, game.size), ranked ? game.elapsedMs : null)
       setNewBest(result.newBest)
-      playTone(prefs.sound, 'complete')
+      playTone(props.sound, 'complete')
     }
-    if (!game.completed) setNewBest(false)
     wasCompleted.current = game.completed
-  }, [game, prefs.sound, store])
+  }, [game, props.sound, store])
 
   function classicSessionStats(current: GameState): GameEndStats {
     return {
@@ -132,7 +179,6 @@ export function ClassicMode(props: { onHome: () => void }) {
   }, [])
 
   useEffect(() => {
-    liveGame.current = game
     if (!game || loading || sheet === 'menu') return
     if (game.completed && !sessionLive.current) return
     if (!sessionLive.current) {
@@ -154,10 +200,9 @@ export function ClassicMode(props: { onHome: () => void }) {
     if (game.completed) endClassicSession('completed')
   }, [game, loading, sheet])
 
-  async function startFree(difficulty: Difficulty, fresh = false) {
+  async function start(difficulty: Difficulty, timed: boolean, fresh = false) {
     setSheet(null)
-    setArmedDigit(null)
-    const id = freeGameId(difficulty)
+    const id = freeGameId(difficulty, timed)
     if (!fresh) {
       const existing = loadGame(store, id)
       if (existing && !existing.completed) {
@@ -170,170 +215,199 @@ export function ClassicMode(props: { onHome: () => void }) {
     try {
       const puzzle = await generatePuzzleAsync(difficulty)
       wasCompleted.current = false
-      setGame(createGame({ id, kind: 'free', difficulty, size: 9, puzzle: puzzle.puzzle, solution: puzzle.solution }))
+      setGame(createGame({ id, kind: 'free', difficulty, size: 9, timed, puzzle: puzzle.puzzle, solution: puzzle.solution }))
+    } catch {
+      setSheet('menu')
     } finally {
       setLoading(false)
     }
   }
 
-  function startMini(size: MiniSize, fresh = false) {
-    setSheet(null)
-    const id = miniGameId(size)
-    if (!fresh) {
-      const existing = loadGame(store, id)
-      if (existing && !existing.completed) {
-        setGame(freshClassic(existing))
-        return
-      }
-    }
-    const puzzle = generateMiniPuzzle(size)
-    setGame(createGame({ id, kind: 'mini', difficulty: 'easy', size, puzzle: puzzle.puzzle, solution: puzzle.solution }))
-  }
-
   function openMenu() {
     endClassicSession('abandoned')
-    setArmedDigit(null)
-    refreshMenuTimes()
+    save()
     setSheet('menu')
   }
 
+  function goHome() {
+    endClassicSession('abandoned')
+    props.onHome()
+  }
+
   function handleDigit(digit: number) {
-    if (!game) return
-    setArmedDigit(digit)
-    if (game.selected != null && !game.givens[game.selected]) {
-      const next = enterDigit(game, digit, { autoClearNotes: prefs.autoClearNotes })
-      setGame(next)
-      if (next !== game) playTone(prefs.sound, 'place')
+    if (!game || game.paused || game.completed) return
+    const outcome = digitOutcome(game, digit)
+    if (outcome === 'ignored') {
+      flashNotice({ text: game.selected == null ? 'Tap an empty block first' : 'That block is already filled', bad: false })
+      return
+    }
+    setGame((current) => (current ? enterDigit(current, digit, { autoClearNotes: prefs.autoClearNotes }) : current))
+    if (outcome === 'rejected' && game.selected != null) {
+      reject(game.selected, digit)
+      flashNotice({ text: `${digit} doesn't go there`, bad: true })
+      playTone(props.sound, 'wrong')
+    } else {
+      playTone(props.sound, 'place')
     }
   }
 
-  function handleSelect(index: number) {
-    if (!game) return
-    if (armedDigit && !game.givens[index]) {
-      const next = placeDigit(game, index, armedDigit, { autoClearNotes: prefs.autoClearNotes })
-      setGame(next)
-      if (next !== game) playTone(prefs.sound, 'place')
-      return
-    }
-    setGame(selectCell(game, index))
-  }
+  const handleSelect = useCallback((index: number) => {
+    setGame((current) => (current ? selectCell(current, index) : current))
+  }, [])
 
   if (sheet === 'menu' && !loading) {
     return (
       <ClassicMenu
-        times={menuTimes}
+        timed={prefs.timed}
+        entries={menuEntries()}
+        onTimed={(timed) => updatePrefs({ ...prefs, timed })}
         onBack={props.onHome}
-        onPick={(difficulty) => void startFree(difficulty)}
+        onPick={(difficulty) => void start(difficulty, prefs.timed)}
       />
     )
   }
+
+  if (loading || !game) return <div className="loading">Making your puzzle…</div>
 
   return (
     <>
       <ClassicPlay
         game={game}
-        loading={loading}
         style={tileStyle}
         prefs={prefs}
-        armedDigit={armedDigit}
+        rejection={rejection}
+        notice={notice}
         newBest={newBest}
-        notesOn={Boolean(game?.notesMode)}
-        hintGlow={hintGlow}
+        keysOff={sheet != null}
         onChange={setGame}
         onSelect={handleSelect}
         onDigit={handleDigit}
-        onNewGame={openMenu}
-        onHome={() => {
-          endClassicSession('abandoned')
-          props.onHome()
-        }}
-        onNotes={() => game && setGame(toggleNotesMode(game))}
+        onMenu={openMenu}
+        onHome={goHome}
         onHint={() => {
-          if (!game || game.completed) return
-          setHintGlow(true)
-          window.setTimeout(() => setHintGlow(false), 900)
+          if (game.completed || game.paused) return
           setGame(giveHint(game))
-          playTone(prefs.sound, 'hint')
+          playTone(props.sound, 'hint')
         }}
-        onThemes={() => setSheet((current) => (current === 'themes' ? null : 'themes'))}
+        onOptions={() => setSheet('themes')}
         onRestart={() => {
-          if (!game) return
           endClassicSession('abandoned')
-          if (game.kind === 'mini') startMini(game.size as MiniSize, true)
-          else void startFree(game.difficulty, true)
+          setGame(resetBoard(game))
+        }}
+        onNewPuzzle={() => {
+          endClassicSession('abandoned')
+          void start(game.difficulty, game.timed, true)
         }}
       />
       {sheet === 'themes' && (
         <StyleSheet
           style={tileStyle}
           prefs={prefs}
+          sound={props.sound}
+          onSound={props.onSound}
           onClose={() => setSheet(null)}
           onStyle={(style) => {
             setTileStyle(style)
             saveTileStyle(store, style)
           }}
-          onPrefs={(next) => {
-            setPrefs(next)
-            saveGameplayPrefs(store, next)
-          }}
+          onPrefs={updatePrefs}
         />
       )}
     </>
   )
 }
 
+const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+}
+
 function ClassicPlay(props: {
-  game: GameState | null
-  loading: boolean
+  game: GameState
   style: TileStyle
   prefs: GameplayPrefs
-  armedDigit: number | null
+  rejection: Rejection | null
+  notice: Notice | null
   newBest: boolean
-  notesOn: boolean
-  hintGlow: boolean
+  keysOff: boolean
   onChange: (game: GameState) => void
   onSelect: (index: number) => void
   onDigit: (digit: number) => void
-  onNewGame: () => void
+  onMenu: () => void
   onHome: () => void
-  onNotes: () => void
   onHint: () => void
-  onThemes: () => void
+  onOptions: () => void
   onRestart: () => void
+  onNewPuzzle: () => void
 }) {
-  const game = props.game
-  if (props.loading || !game) return <div className="loading">Composing a unique puzzle…</div>
-  const title = game.kind === 'mini' ? `${game.size}X${game.size}` : DIFFICULTY_LABEL[game.difficulty].toUpperCase()
-  const progress = fillProgress(game)
-  const filled = game.values.filter((value) => value > 0).length
+  const { game, onChange } = props
+  const togglePause = () => onChange(setPaused(game, !game.paused))
+
+  useKeydown((event) => {
+    if (props.keysOff || game.completed) return
+    const key = event.key.toLowerCase()
+    if (key === 'escape' || key === 'p') return togglePause()
+    if (game.paused) return
+    if (ARROWS[event.key]) {
+      event.preventDefault()
+      onChange(moveSelection(game, ...ARROWS[event.key]))
+    } else if (/^[1-9]$/.test(key)) props.onDigit(Number(key))
+    else if (key === 'n') onChange(toggleNotesMode(game))
+    else if (key === 'u') onChange(undo(game))
+    else if (key === 'backspace' || key === 'delete') onChange(eraseNotes(game))
+  })
+
   return (
     <div className={`play-screen classic-play ${props.style}`}>
-      <ClassicMarquee
-        difficulty={title}
-        timer={props.prefs.showTimer ? formatTime(game.elapsedMs) : 'CLASSIC'}
-        filled={filled}
-        total={game.size * game.size}
-        notesOn={props.notesOn}
-        hintGlow={props.hintGlow}
-        canUndo={game.history.length > 0}
-        onHome={props.onHome}
-        onUndo={() => props.onChange(undo(game))}
-        onErase={() => props.onChange(eraseCell(game))}
-        onNotes={props.onNotes}
-        onPause={() => props.onChange(setPaused(game, !game.paused))}
-        onHint={props.onHint}
-        onNewGame={props.onNewGame}
-        onThemes={props.onThemes}
+      <ClassicHeader
+        title={DIFFICULTY_LABEL[game.difficulty]}
+        game={game}
+        notice={props.notice}
+        onBack={props.onMenu}
+        onOptions={props.onOptions}
+        onPause={togglePause}
       />
-      <Board game={game} style={props.style} highlightMatches={props.prefs.highlightMatches} armedDigit={props.armedDigit} onSelect={props.onSelect} />
-      <NumPad size={game.size} values={game.values} style={props.style} armedDigit={props.armedDigit} onDigit={props.onDigit} />
+      <Board
+        game={game}
+        style={props.style}
+        highlightMatches={props.prefs.highlightMatches}
+        rejection={props.rejection}
+        onSelect={props.onSelect}
+      />
+      <div className="play-controls">
+        <div className="tool-row">
+          <button onClick={() => onChange(undo(game))} disabled={game.history.length === 0}>
+            <UndoIcon />
+            Undo
+          </button>
+          <button onClick={() => onChange(eraseNotes(game))} disabled={!canErase(game)}>
+            <EraseIcon />
+            Clear notes
+          </button>
+          <button
+            className={game.notesMode ? 'on' : ''}
+            onClick={() => onChange(toggleNotesMode(game))}
+            aria-pressed={game.notesMode}
+          >
+            <NotesIcon />
+            Notes {game.notesMode ? 'on' : 'off'}
+          </button>
+          <button onClick={props.onHint}>
+            <HintIcon />
+            Hint
+          </button>
+        </div>
+        <NumPad size={game.size} values={game.values} style={props.style} rejection={props.rejection} onDigit={props.onDigit} />
+      </div>
       {game.paused && (
         <div className="modal-backdrop">
           <div className="pause-card">
             <h2>Paused</h2>
-            <p className="muted">{formatTime(game.elapsedMs)} · {progress.pct}% filled</p>
-            <button className="cta-btn" onClick={() => props.onChange(setPaused(game, false))}>Resume</button>
-            <button className="ghost-btn" onClick={props.onRestart}>Restart Puzzle</button>
+            <button className="cta-btn" onClick={togglePause}>Resume</button>
+            <button className="ghost-btn" onClick={props.onRestart}>Restart this puzzle</button>
+            <button className="ghost-btn" onClick={props.onNewPuzzle}>New puzzle</button>
             <button className="ghost-btn" onClick={props.onHome}>Home</button>
           </div>
         </div>
@@ -343,8 +417,15 @@ function ClassicPlay(props: {
           <div className="victory">
             <div className="victory-crown"><CrownIcon /></div>
             <h2>Puzzle complete</h2>
-            {props.newBest && <span className="best-pill">New Best!</span>}
-            <button className="cta-btn" onClick={() => props.onChange(resetBoard(game))}>Play Again</button>
+            {game.timed && <strong className="victory-time">{formatTime(game.elapsedMs)}</strong>}
+            {props.newBest && game.timed && <span className="best-pill">New best time</span>}
+            <p className="muted">
+              {game.mistakes === 0 ? 'No mistakes' : `${game.mistakes} ${game.mistakes === 1 ? 'mistake' : 'mistakes'}`}
+              {game.hintsUsed > 0 && `, ${game.hintsUsed} ${game.hintsUsed === 1 ? 'hint' : 'hints'}`}
+            </p>
+            {game.timed && game.hintsUsed > 0 && <p className="muted">Hinted puzzles don't set best times.</p>}
+            <button className="cta-btn" onClick={props.onNewPuzzle}>New puzzle</button>
+            <button className="ghost-btn" onClick={props.onMenu}>Change difficulty</button>
             <button className="ghost-btn" onClick={props.onHome}>Home</button>
           </div>
         </div>

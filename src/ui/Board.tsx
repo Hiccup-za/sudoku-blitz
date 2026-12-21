@@ -1,7 +1,9 @@
+import { memo, type ReactNode } from 'react'
 import { boxShape } from '../engine/mini'
 import { colOf, rowOf, sameBox } from '../game/board'
-import { conflictsOf, unitContains, type GameState } from '../game/state'
+import { unitContains, type GameState } from '../game/state'
 import type { TileStyle } from '../game/prefs'
+import type { Rejection } from './hooks'
 import { tileFill, tileVars } from './tiles'
 
 function boxesFor(size: GameState['size']): number[][] {
@@ -19,36 +21,37 @@ function boxesFor(size: GameState['size']): number[][] {
   return boxes
 }
 
-export function Board(props: {
+export const Board = memo(function Board(props: {
   game: GameState
   style: TileStyle
   highlightMatches: boolean
-  armedDigit: number | null
   onSelect: (index: number) => void
   spotlight?: number | null
   slamIndex?: number | null
   fever?: boolean
   zoneWave?: number[] | null
-  wrongIndex?: number | null
+  rejection?: Rejection | null
+  /** A strip inside the frame, lined up with the board's own columns. */
+  topRow?: ReactNode
 }) {
   const { game } = props
-  const conflicts = conflictsOf(game)
   const selected = game.selected
   const selectedValue = selected != null ? game.values[selected] : 0
-  const matchValue = props.highlightMatches ? selectedValue || props.armedDigit || 0 : 0
+  const matchValue = props.highlightMatches ? selectedValue : 0
   const { rows: boxRows, cols: boxCols } = boxShape(game.size)
   const boxes = boxesFor(game.size)
   const boxCountX = game.size / boxCols
 
   return (
     <div className={`board-wrap ${props.style} ${game.paused ? 'is-paused' : ''} ${props.fever ? 'fever' : ''}`}>
+      {props.topRow}
       <div
         className={`board size-${game.size} ${props.style} ${props.fever ? 'fever' : ''}`}
         role="grid"
         aria-label="Sudoku board"
         style={{
-          gridTemplateColumns: `repeat(${boxCountX}, 1fr)`,
-          gridTemplateRows: `repeat(${game.size / boxRows}, 1fr)`,
+          gridTemplateColumns: `repeat(${boxCountX}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${game.size / boxRows}, minmax(0, 1fr))`,
         }}
       >
         {boxes.map((cells, boxIndex) => (
@@ -56,8 +59,8 @@ export function Board(props: {
             key={boxIndex}
             className="box"
             style={{
-              gridTemplateColumns: `repeat(${boxCols}, 1fr)`,
-              gridTemplateRows: `repeat(${boxRows}, 1fr)`,
+              gridTemplateColumns: `repeat(${boxCols}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${boxRows}, minmax(0, 1fr))`,
             }}
           >
             {cells.map((index) => {
@@ -72,6 +75,7 @@ export function Board(props: {
               const same = Boolean(matchValue && value === matchValue)
               const glowing = game.glowUnits.some((unit) => unitContains(unit, index, game.size))
               const spotlight = props.spotlight ?? null
+              const rejected = !value && props.rejection?.index === index ? props.rejection : null
               const wavePos = props.zoneWave?.indexOf(index) ?? -1
               const crosshair =
                 spotlight != null &&
@@ -84,7 +88,6 @@ export function Board(props: {
                 same ? 'same' : '',
                 selected === index ? 'selected' : '',
                 game.givens[index] ? 'given' : 'user',
-                conflicts[index] ? 'conflict' : '',
                 glowing ? 'glow' : '',
                 game.hintIndex === index ? 'hint-burst' : '',
                 value ? 'filled' : 'empty',
@@ -92,7 +95,7 @@ export function Board(props: {
                 spotlight === index ? 'spotlight' : '',
                 props.slamIndex === index ? 'slam' : '',
                 props.zoneWave?.includes(index) ? 'zone-wave' : '',
-                props.wrongIndex === index ? 'wrong-flash' : '',
+                rejected ? 'rejected' : '',
               ]
                 .filter(Boolean)
                 .join(' ')
@@ -125,13 +128,18 @@ export function Board(props: {
                     <span
                       className="notes"
                       style={{
-                        gridTemplateColumns: `repeat(${game.size === 9 ? 3 : game.size === 6 ? 3 : 2}, 1fr)`,
-                        gridTemplateRows: `repeat(${game.size === 4 ? 2 : game.size === 6 ? 2 : 3}, 1fr)`,
+                        gridTemplateColumns: `repeat(${game.size === 9 ? 3 : game.size === 6 ? 3 : 2}, minmax(0, 1fr))`,
+                        gridTemplateRows: `repeat(${game.size === 4 ? 2 : game.size === 6 ? 2 : 3}, minmax(0, 1fr))`,
                       }}
                     >
                       {Array.from({ length: game.size }, (_, n) => (
                         <span key={n}>{game.notes[index] & (1 << n) ? n + 1 : ''}</span>
                       ))}
+                    </span>
+                  )}
+                  {rejected && (
+                    <span key={rejected.id} className="rejected-digit" aria-hidden="true">
+                      {rejected.digit}
                     </span>
                   )}
                 </button>
@@ -150,4 +158,4 @@ export function Board(props: {
       </div>
     </div>
   )
-}
+})

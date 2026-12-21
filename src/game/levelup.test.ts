@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGame, enterDigit, placeDigit, selectCell, toggleNotesMode } from './state'
+import { createGame, enterDigit, selectCell, toggleNotesMode } from './state'
 import { fillProgress } from './progress'
 import { loadGameplayPrefs, saveGameplayPrefs, loadTileStyle, saveTileStyle } from './prefs'
 import { loadStats, recordSolve } from './stats'
@@ -36,18 +36,15 @@ describe('level-up gameplay helpers', () => {
     expect(next.pct).toBeGreaterThan(0)
   })
 
-  it('supports digit-first placement and optional auto-clear', () => {
+  it('leaves peer notes alone when auto-clear is off', () => {
     let game = fresh()
     game = selectCell(game, 3)
     game = toggleNotesMode(game)
     game = enterDigit(game, 4)
     game = toggleNotesMode(game)
-    game = placeDigit(game, 2, 4, { autoClearNotes: false })
+    game = enterDigit(selectCell(game, 2), 4, { autoClearNotes: false })
     expect(game.values[2]).toBe(4)
     expect(game.notes[3] & (1 << 3)).toBeTruthy()
-
-    game = placeDigit(game, 2, 4)
-    expect(game.values[2]).toBe(0)
   })
 
   it('persists tile style, gameplay prefs, and solve stats', () => {
@@ -57,20 +54,32 @@ describe('level-up gameplay helpers', () => {
     saveGameplayPrefs(store, {
       highlightMatches: false,
       autoClearNotes: false,
-      showTimer: false,
-      sound: false,
+      timed: false,
     })
     expect(loadGameplayPrefs(store)).toEqual({
       highlightMatches: false,
       autoClearNotes: false,
-      showTimer: false,
-      sound: false,
+      timed: false,
     })
     const first = recordSolve(store, 'easy', 120000)
     expect(first.newBest).toBe(true)
     const second = recordSolve(store, 'easy', 150000)
     expect(second.newBest).toBe(false)
     expect(loadStats(store).easy).toEqual({ solved: 2, bestMs: 120000 })
+  })
+
+  it('counts untimed and hinted solves without setting a best time', () => {
+    const store = memoryStore()
+    expect(recordSolve(store, 'hard', null).newBest).toBe(false)
+    expect(loadStats(store).hard).toEqual({ solved: 1, bestMs: null })
+    expect(recordSolve(store, 'hard', 300000).newBest).toBe(true)
+  })
+
+  it('carries the old Show timer setting over to timed', () => {
+    const store = memoryStore()
+    store.setItem('sudoku-blitz.prefs.v1', JSON.stringify({ showTimer: false }))
+    expect(loadGameplayPrefs(store).timed).toBe(false)
+    expect(loadGameplayPrefs(memoryStore()).timed).toBe(true)
   })
 
   it('describes the next daily trophy milestone', () => {

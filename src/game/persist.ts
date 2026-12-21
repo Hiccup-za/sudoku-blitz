@@ -1,4 +1,3 @@
-import type { Difficulty } from '../engine/types'
 import { restoreGame, serializeGame, type GameState, type SavedGame } from './state'
 import { STORAGE_KEYS, readJson, writeJson, type KeyValueStore } from './storage'
 
@@ -16,31 +15,9 @@ export function saveGame(store: KeyValueStore, state: GameState): void {
   const games = loadGames(store)
   games[state.id] = serializeGame(state)
   saveGames(store, games)
-  store.setItem(STORAGE_KEYS.lastGame, state.id)
 }
 
 export function loadGame(store: KeyValueStore, id: string): GameState | null {
   const saved = loadGames(store)[id]
   return saved ? restoreGame(saved) : null
-}
-
-export function loadLastGame(store: KeyValueStore): GameState | null {
-  const id = store.getItem(STORAGE_KEYS.lastGame)
-  if (!id) return null
-  return loadGame(store, id)
-}
-
-export function clearGame(store: KeyValueStore, id: string): void {
-  const games = loadGames(store)
-  delete games[id]
-  saveGames(store, games)
-}
-
-export function hasInProgress(store: KeyValueStore, id: string): boolean {
-  const game = loadGames(store)[id]
-  return Boolean(game && !game.completed)
-}
-
-export function freeId(difficulty: Difficulty): string {
-  return `free:${difficulty}`
 }

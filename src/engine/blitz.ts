@@ -53,6 +53,8 @@ export const ZONE_TIME_MS = 5000
 export const BOARD_BONUS = 5000
 export const BOARD_TIME_MS = 15_000
 export const WRONG_PENALTY_MS = 3000
+/** After this long since the last digit, no speed bonus is left. */
+export const SPEED_WINDOW_MS = 5000
 
 export function dailyBlitzSeed(dateKey: string): number {
   return hashString(`sudoku-blitz-daily-v1:${dateKey}`)
@@ -93,7 +95,7 @@ export function isFever(streak: number): boolean {
 export function speedTier(elapsedMs: number): SpeedTier {
   if (elapsedMs < 1500) return 'blitz'
   if (elapsedMs < 3000) return 'fast'
-  if (elapsedMs < 5000) return 'clean'
+  if (elapsedMs < SPEED_WINDOW_MS) return 'clean'
   return 'normal'
 }
 

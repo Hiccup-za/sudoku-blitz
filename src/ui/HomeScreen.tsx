@@ -1,4 +1,4 @@
-import { CrownIcon } from './icons'
+import { BoltIcon, CrownIcon } from './icons'
 
 export function HomeScreen(props: {
   bestScore: number
@@ -19,9 +19,7 @@ export function HomeScreen(props: {
         <span className="word-sudoku">SUDOKU</span>
         <span className="word-blitz">
           BLITZ
-          <svg className="bolt" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="currentColor" d="M13.2 2 4 13.4h6.1L9.4 22 20 9.8h-6.4L13.2 2Z" />
-          </svg>
+          <span className="bolt"><BoltIcon /></span>
         </span>
       </h1>
       <p className="home-best">
@@ -30,17 +28,23 @@ export function HomeScreen(props: {
       </p>
       <button className="play-blitz" onClick={props.onBlitz}>
         PLAY BLITZ
+        <small>90 seconds. Keep the streak alive.</small>
       </button>
       <button className="casual-blitz" onClick={props.onCasual}>
         CASUAL BLITZ
+        <small>Blitz scoring, no clock.</small>
       </button>
       <button className="daily-blitz" onClick={props.onDaily}>
-        <CrownIcon className="crown-mark" />
-        DAILY BLITZ
-        <span>{props.crowns}</span>
+        <span className="daily-title">
+          <CrownIcon className="crown-mark" />
+          DAILY BLITZ
+          <span>{props.crowns}</span>
+        </span>
+        <small>One board a day. Win crowns.</small>
       </button>
       <button className="classic-link" onClick={props.onClassic}>
         CLASSIC MODE
+        <small>Full Sudoku, timed or untimed.</small>
       </button>
     </div>
   )

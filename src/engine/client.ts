@@ -4,11 +4,32 @@ import type { Difficulty, Puzzle } from './types'
 import type { EngineRequest, EngineResponse } from './worker'
 
 let worker: Worker | null = null
+let workerFailed = false
 let nextId = 1
-const pending = new Map<number, { resolve: (puzzle: Puzzle) => void; reject: (error: Error) => void }>()
+interface Waiting {
+  request: EngineRequest
+  resolve: (puzzle: Puzzle) => void
+  reject: (error: Error) => void
+}
+
+const pending = new Map<number, Waiting>()
+
+function generateHere(request: EngineRequest): Puzzle {
+  return request.type === 'daily'
+    ? generateDailyPuzzle(request.dateKey)
+    : generatePuzzleSafe({ difficulty: request.difficulty, seed: request.seed })
+}
+
+function settleHere(waiting: Waiting): void {
+  try {
+    waiting.resolve(generateHere(waiting.request))
+  } catch (error) {
+    waiting.reject(error instanceof Error ? error : new Error('Generation failed'))
+  }
+}
 
 function getWorker(): Worker | null {
-  if (typeof Worker === 'undefined') return null
+  if (workerFailed || typeof Worker === 'undefined') return null
   if (worker) return worker
   try {
     worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
@@ -21,9 +42,12 @@ function getWorker(): Worker | null {
       else wait.reject(new Error(msg.error))
     }
     worker.onerror = () => {
-      for (const wait of pending.values()) wait.reject(new Error('Puzzle engine worker failed'))
+      // The worker could not load or crashed, so finish the work on this thread.
+      const waiting = [...pending.values()]
       pending.clear()
+      workerFailed = true
       worker = null
+      waiting.forEach(settleHere)
     }
     return worker
   } catch {
@@ -33,19 +57,13 @@ function getWorker(): Worker | null {
 
 function ask(request: EngineRequest): Promise<Puzzle> {
   const instance = getWorker()
-  if (!instance) {
-    try {
-      const puzzle =
-        request.type === 'daily'
-          ? generateDailyPuzzle(request.dateKey)
-          : generatePuzzleSafe({ difficulty: request.difficulty, seed: request.seed })
-      return Promise.resolve(puzzle)
-    } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error('Generation failed'))
-    }
-  }
   return new Promise((resolve, reject) => {
-    pending.set(request.id, { resolve, reject })
+    const waiting = { request, resolve, reject }
+    if (!instance) {
+      settleHere(waiting)
+      return
+    }
+    pending.set(request.id, waiting)
     instance.postMessage(request)
   })
 }

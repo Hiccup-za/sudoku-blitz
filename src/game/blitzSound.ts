@@ -1,34 +1,6 @@
+import { audio, tone } from './audio'
+
 const LADDER = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093]
-
-let ctx: AudioContext | null = null
-
-function audio(): AudioContext | null {
-  if (typeof AudioContext === 'undefined') return null
-  ctx ??= new AudioContext()
-  if (ctx.state === 'suspended') void ctx.resume()
-  return ctx
-}
-
-function tone(
-  context: AudioContext,
-  frequency: number,
-  duration: number,
-  gainValue: number,
-  type: OscillatorType,
-  delay = 0,
-) {
-  const osc = context.createOscillator()
-  const gain = context.createGain()
-  osc.type = type
-  osc.frequency.value = frequency
-  gain.gain.setValueAtTime(gainValue, context.currentTime + delay)
-  osc.connect(gain)
-  gain.connect(context.destination)
-  const start = context.currentTime + delay
-  osc.start(start)
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-  osc.stop(start + duration + 0.02)
-}
 
 function thock(context: AudioContext, fever: boolean) {
   const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 0.05), context.sampleRate)

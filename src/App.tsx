@@ -33,7 +33,12 @@ export default function App() {
   const [runSeed, setRunSeed] = useState(() => Date.now() >>> 0)
   const [dailyKey, setDailyKey] = useState(todayKey)
   const [blitzMode, setBlitzMode] = useState<'sprint' | 'daily' | 'casual'>('sprint')
-  const [summary, setSummary] = useState<(BlitzScoreState & { newBest: boolean }) | null>(null)
+  const [summary, setSummary] = useState<(BlitzScoreState & { newBest: boolean; best: number }) | null>(null)
+
+  function changeSound(on: boolean) {
+    setSound(on)
+    saveSoundOn(store, on)
+  }
 
   function startSprint() {
     setBlitzMode('sprint')
@@ -61,7 +66,7 @@ export default function App() {
         ? recordCasualBest(store, state.score, state.maxStreak)
         : recordBlitzBest(store, state.score, state.maxStreak)
     if (blitzMode !== 'casual') setBest(result.best)
-    setSummary({ ...state, newBest: result.newBest })
+    setSummary({ ...state, newBest: result.newBest, best: result.best.score })
     setView('summary')
   }
 
@@ -85,18 +90,15 @@ export default function App() {
             dateKey={blitzMode === 'daily' ? dailyKey : undefined}
             seed={runSeed}
             sound={sound}
-            onSound={(on) => {
-              setSound(on)
-              saveSoundOn(store, on)
-            }}
+            onSound={changeSound}
             onHome={() => setView('home')}
             onFinish={finishRun}
-            onDailyClear={() => {
+            onDailyClear={(elapsedMs) => {
               const map = upsertDailyRecord(store, {
                 dateKey: dailyKey,
                 difficulty: 'easy',
                 status: 'completed',
-                elapsedMs: 0,
+                elapsedMs: Math.min(elapsedMs, dailyMap[dailyKey]?.elapsedMs || Infinity),
                 completedAt: Date.now(),
               })
               setDailyMap({ ...map })
@@ -126,12 +128,13 @@ export default function App() {
           />
         )}
 
-        {view === 'classic' && <ClassicMode onHome={() => setView('home')} />}
+        {view === 'classic' && <ClassicMode sound={sound} onSound={changeSound} onHome={() => setView('home')} />}
 
         {view === 'summary' && summary && (
           <RunSummary
             score={summary.score}
             newBest={summary.newBest}
+            best={summary.best}
             cellsCleared={summary.cellsCleared}
             maxStreak={summary.maxStreak}
             blitzHits={summary.blitzHits}

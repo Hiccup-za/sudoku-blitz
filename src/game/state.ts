@@ -6,9 +6,7 @@ import {
   cloneBoard,
   colOf,
   completedUnits,
-  findBoardConflicts,
   inferSize,
-  remainingForBoard,
   rowOf,
   sameBox,
 } from './board'
@@ -36,6 +34,7 @@ export interface GameState {
   elapsedMs: number
   paused: boolean
   completed: boolean
+  timed: boolean
   hintsUsed: number
   mistakes: number
   startedAt: number
@@ -43,10 +42,13 @@ export interface GameState {
   hintIndex: number | null
 }
 
-export interface SavedGame extends Omit<GameState, 'startedAt' | 'glowUnits' | 'hintIndex' | 'size'> {
+export interface SavedGame extends Omit<GameState, 'startedAt' | 'glowUnits' | 'hintIndex' | 'size' | 'timed'> {
   updatedAt: number
   size?: BoardSize
+  timed?: boolean
 }
+
+export type DigitOutcome = 'placed' | 'rejected' | 'noted' | 'ignored'
 
 function emptyNotes(size: BoardSize): number[] {
   return Array.from({ length: size * size }, () => 0)
@@ -60,6 +62,7 @@ export function createGame(options: {
   puzzle: ArrayLike<number>
   solution: ArrayLike<number>
   size?: BoardSize
+  timed?: boolean
 }): GameState {
   const puzzle = cloneBoard(options.puzzle)
   const size = options.size ?? inferSize(puzzle.length)
@@ -81,6 +84,7 @@ export function createGame(options: {
     elapsedMs: 0,
     paused: false,
     completed: false,
+    timed: options.timed ?? true,
     hintsUsed: 0,
     mistakes: 0,
     startedAt: Date.now(),
@@ -152,58 +156,55 @@ function clearPeerNotes(notes: number[], index: number, digit: number, size: Boa
   return next
 }
 
+/**
+ * What tapping a digit will do to the selected cell. Only the right digit is ever
+ * written to the board, so a filled cell is always correct and stays locked.
+ */
+export function digitOutcome(state: GameState, digit: number): DigitOutcome {
+  const index = state.selected
+  if (state.paused || state.completed || index == null) return 'ignored'
+  if (digit < 1 || digit > state.size) return 'ignored'
+  if (state.givens[index] || state.values[index]) return 'ignored'
+  if (state.notesMode) return 'noted'
+  return digit === state.solution[index] ? 'placed' : 'rejected'
+}
+
 export function enterDigit(
   state: GameState,
   digit: number,
   options?: { autoClearNotes?: boolean },
 ): GameState {
-  if (state.paused || state.completed) return state
+  const outcome = digitOutcome(state, digit)
   const index = state.selected
-  if (index == null || state.givens[index]) return state
-  if (digit < 1 || digit > state.size) return state
+  if (outcome === 'ignored' || index == null) return state
+  if (outcome === 'rejected') return { ...state, mistakes: state.mistakes + 1 }
 
-  if (state.notesMode) {
-    if (state.values[index]) return state
-    const next = pushHistory(state)
+  const next = pushHistory(state)
+  if (outcome === 'noted') {
     const notes = next.notes.slice()
     notes[index] ^= bitOf(digit)
     return { ...next, notes }
   }
 
-  if (state.values[index] === digit) {
-    return eraseCell(state)
-  }
-
-  const next = pushHistory(state)
   const values = cloneBoard(next.values)
   values[index] = digit
   const autoClear = options?.autoClearNotes !== false
   const notes = autoClear ? clearPeerNotes(next.notes, index, digit, state.size) : next.notes.slice()
   if (!autoClear) notes[index] = 0
-  const mistakes = digit !== state.solution[index] ? next.mistakes + 1 : next.mistakes
-  return withCompletion({ ...next, values, notes, mistakes }, state)
+  return withCompletion({ ...next, values, notes }, state)
 }
 
-export function placeDigit(
-  state: GameState,
-  index: number,
-  digit: number,
-  options?: { autoClearNotes?: boolean },
-): GameState {
-  return enterDigit(selectCell(state, index), digit, options)
+export function canErase(state: GameState): boolean {
+  return state.selected != null && !state.paused && !state.completed && state.notes[state.selected] !== 0
 }
 
-export function eraseCell(state: GameState): GameState {
-  if (state.paused || state.completed) return state
-  const index = state.selected
-  if (index == null || state.givens[index]) return state
-  if (!state.values[index] && !state.notes[index]) return state
+/** Clears the pencil marks in the selected cell. Placed digits are correct, so they stay. */
+export function eraseNotes(state: GameState): GameState {
+  if (!canErase(state) || state.selected == null) return state
   const next = pushHistory(state)
-  const values = cloneBoard(next.values)
   const notes = next.notes.slice()
-  values[index] = 0
-  notes[index] = 0
-  return { ...next, values, notes, completed: false }
+  notes[state.selected] = 0
+  return { ...next, notes }
 }
 
 export function undo(state: GameState): GameState {
@@ -275,15 +276,9 @@ export function resetBoard(state: GameState): GameState {
     hintIndex: null,
     paused: false,
     selected: null,
+    notesMode: false,
+    elapsedMs: 0,
   }
-}
-
-export function conflictsOf(state: GameState): boolean[] {
-  return findBoardConflicts(state.values, state.size)
-}
-
-export function remainingOf(state: GameState): number[] {
-  return remainingForBoard(state.values, state.size)
 }
 
 export function serializeGame(state: GameState): SavedGame {
@@ -294,17 +289,21 @@ export function serializeGame(state: GameState): SavedGame {
 export function restoreGame(saved: SavedGame): GameState {
   const size = saved.size ?? inferSize(saved.puzzle.length)
   const notes = saved.notes?.slice() ?? emptyNotes(size)
+  // Older saves could hold wrong digits. They would now be locked in place, so drop them.
+  const onlyCorrect = (values: number[]) =>
+    cloneBoard(values).map((value, index) => (value === saved.solution[index] ? value : 0))
   return {
     ...saved,
     size,
     kind: saved.kind ?? 'free',
     puzzle: cloneBoard(saved.puzzle),
     solution: cloneBoard(saved.solution),
-    values: cloneBoard(saved.values),
+    values: onlyCorrect(saved.values),
     notes,
+    timed: saved.timed ?? true,
     givens: saved.givens?.slice() ?? saved.puzzle.map((v) => v !== 0),
-    history: (saved.history ?? []).map((h) => ({ values: cloneBoard(h.values), notes: h.notes.slice() })),
-    future: (saved.future ?? []).map((h) => ({ values: cloneBoard(h.values), notes: h.notes.slice() })),
+    history: (saved.history ?? []).map((h) => ({ values: onlyCorrect(h.values), notes: h.notes.slice() })),
+    future: (saved.future ?? []).map((h) => ({ values: onlyCorrect(h.values), notes: h.notes.slice() })),
     startedAt: Date.now(),
     glowUnits: [],
     hintIndex: null,
@@ -318,8 +317,8 @@ export function formatTime(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export function freeGameId(difficulty: Difficulty): string {
-  return `free:${difficulty}`
+export function freeGameId(difficulty: Difficulty, timed = true): string {
+  return timed ? `free:${difficulty}` : `free:${difficulty}:untimed`
 }
 
 export function miniGameId(size: 4 | 6): string {

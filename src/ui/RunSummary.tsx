@@ -9,6 +9,7 @@ function rankFor(score: number, maxStreak: number): string {
 export function RunSummary(props: {
   score: number
   newBest: boolean
+  best: number
   cellsCleared: number
   maxStreak: number
   blitzHits: number
@@ -26,7 +27,11 @@ export function RunSummary(props: {
       <strong className="summary-score">{props.score.toLocaleString()}</strong>
       <div className="summary-badges">
         <span className={`rank-badge rank-${rank.replace('+', 'plus')}`}>{rank}</span>
-        {props.newBest && <span className="best-stamp">NEW BEST!</span>}
+        {props.newBest ? (
+          <span className="best-stamp">NEW BEST!</span>
+        ) : (
+          <span className="summary-best">Best {props.best.toLocaleString()}</span>
+        )}
       </div>
       <dl className="summary-stats">
         <div><dt>CELLS</dt><dd>{props.cellsCleared}</dd></div>
