@@ -1,13 +1,17 @@
 # Sudoku Blitz
 
-A mobile-only Sudoku game built around Spotlight Lock-On Blitz: the board highlights the next immediately deducible cell, and one tap on the colour pad places the digit.
+Play live at [https://sudoku-blitz-eight.vercel.app](https://sudoku-blitz-eight.vercel.app).
 
-## Features
+A mobile Sudoku game with four modes:
 
-- 90-second Blitz sprints with score, streak multiplier, Fever, and cascading boards
-- Deterministic Daily Blitz (`YYYY-MM-DD`) with month crowns, trophies, and a 2026 year archive
-- Classic untimed 9×9 plus optional 4×4 and 6×6 puzzles
-- Unique-solution generator and logical grader in `src/engine`
+- **Play Blitz** — 90-second sprint with score, streaks, and cascading boards
+- **Casual Blitz** — untimed Blitz with a separate best score
+- **Daily Blitz** — one seeded puzzle per date, with monthly trophies
+- **Classic Mode** — untimed 9×9 puzzles from Easy to Ultra Hard
+
+## Stack
+
+React, TypeScript, Vite, Vitest
 
 ## Scripts
 

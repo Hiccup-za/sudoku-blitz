@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Env and deploy scratch
+.env
+.env.*
+.vercel
+coverage
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
