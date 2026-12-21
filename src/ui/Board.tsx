@@ -139,6 +139,14 @@ export function Board(props: {
             })}
           </div>
         ))}
+        {game.size === 9 && (
+          <div className="box-rules" aria-hidden="true">
+            <i className="v v1" />
+            <i className="v v2" />
+            <i className="h h1" />
+            <i className="h h2" />
+          </div>
+        )}
       </div>
     </div>
   )
